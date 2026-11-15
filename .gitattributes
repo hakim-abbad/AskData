@@ -1,0 +1,4 @@
+* text=auto
+# Les scripts exécutés dans des conteneurs Linux doivent rester en LF
+*.sh text eol=lf
+*.sql text eol=lf

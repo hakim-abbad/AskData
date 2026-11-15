@@ -1,0 +1,79 @@
+[project]
+name = "askdata"
+version = "0.1.0"
+description = "AskData : agent Text-to-SQL multilingue (FR / EN / darija) à base de LLM sur PostgreSQL en lecture seule."
+readme = "README.md"
+authors = [
+    { name = "Hakim Abbad El Andaloussi" },
+    { name = "Achraf El Khadrissi" },
+]
+requires-python = ">=3.11,<3.13"
+
+# Groupe « principal » : installé partout (machine locale, Docker, CI).
+dependencies = [
+    # Orchestration de l'agent
+    "langgraph",
+    "langchain-core",
+    "langchain-ollama",
+    "litellm",
+    # SQL : analyse / validation / exécution
+    "sqlglot",
+    "sqlalchemy",
+    "psycopg[binary]",
+    "pgvector",
+    # RAG / embeddings
+    "sentence-transformers",
+    # API et interface
+    "fastapi",
+    "uvicorn",
+    "streamlit",
+    # Données et visualisation
+    "pandas",
+    "plotly",
+    # Configuration
+    "pydantic",
+    "python-dotenv",
+    # Suivi d'expériences et observabilité
+    "mlflow",
+    "langfuse",
+    # Multilinguisme
+    "langdetect",
+]
+
+[dependency-groups]
+# Outils de développement : installés en local (uv sync les installe par défaut).
+dev = [
+    "pytest",
+    "ruff",
+    "ipykernel",
+]
+# Fine-tuning LoRA : à installer UNIQUEMENT sur Colab / Kaggle (uv sync --group train).
+train = [
+    "torch",
+    "transformers",
+    "peft",
+    "trl",
+    "datasets",
+    "accelerate",
+    "bitsandbytes",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/askdata"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

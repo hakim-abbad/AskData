@@ -1,0 +1,30 @@
+# Secrets
+.env
+*.env.local
+
+# Données brutes (volumineuses, licences tierces)
+data/raw/**
+!data/raw/*/
+!data/raw/*/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Suivi d'expériences / sorties locales
+mlruns/
+mlartifacts/
+training/outputs/
+*.safetensors
+*.gguf
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
