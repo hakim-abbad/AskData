@@ -57,16 +57,30 @@ def download(url: str, dest: Path) -> Path:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(tmp, "wb") as out:
-        total = int(resp.headers.get("Content-Length") or 0)
-        done = 0
-        while chunk := resp.read(1 << 20):
-            out.write(chunk)
-            done += len(chunk)
-            if total:
-                print(f"\r  {done / 1e6:7.1f} / {total / 1e6:.1f} Mo", end="", flush=True)
+    # Reprise : si un .part existe (téléchargement interrompu), on demande la suite (Range)
+    start = tmp.stat().st_size if tmp.exists() else 0
+    headers = {"User-Agent": USER_AGENT}
+    if start:
+        headers["Range"] = f"bytes={start}-"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        resumed = start > 0 and resp.status == 206  # 206 = le serveur envoie bien la suite
+        if start and not resumed:
+            print("[info] reprise refusée par le serveur : téléchargement depuis le début")
+        done = start if resumed else 0
+        total = int(resp.headers.get("Content-Length") or 0) + done
+        if resumed:
+            print(f"[info] reprise à {start / 1e6:.1f} Mo")
+        with open(tmp, "ab" if resumed else "wb") as out:
+            while chunk := resp.read(1 << 20):
+                out.write(chunk)
+                done += len(chunk)
+                if total:
+                    print(f"\r  {done / 1e6:7.1f} / {total / 1e6:.1f} Mo", end="", flush=True)
     print()
+    if total and tmp.stat().st_size != total:
+        raise RuntimeError(f"Téléchargement incomplet : {tmp.stat().st_size} / {total} octets "
+                           "(relancer le script pour reprendre)")
     tmp.replace(dest)
     print(f"[ok] téléchargé : {dest}")
     return dest

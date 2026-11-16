@@ -13,7 +13,7 @@ Cette phase 0 met en place ce socle :
 - la **structure du dépôt** (où va chaque chose) ;
 - l'**environnement Python 3.11** et ses dépendances, figées dans un lockfile ;
 - la **base PostgreSQL 16 + pgvector** dans Docker, avec deux rôles dont un rôle **lecture seule** pour l'agent ;
-- les **jeux de données** : base métier AdventureWorks (chargée), benchmark BIRD mini-dev (téléchargé), Spider et BIRD dev complet (téléchargement manuel guidé) ;
+- les **jeux de données** : base métier AdventureWorks (chargée), benchmark BIRD mini-dev (téléchargé automatiquement), Spider et BIRD dev complet (téléchargés à la main selon une procédure guidée, puis vérifiés par script) ;
 - le **système de suivi** pour le rapport (journal, plan, documentation).
 
 Place dans le pipeline global : la phase 0 ne réalise aucune étape du pipeline, mais fournit tout ce dont elles ont besoin. La base `adventureworks` est la base qu'interrogera l'étape « exécution en lecture seule » ; pgvector servira à l'étape « sélection du schéma (RAG) » ; Spider, BIRD et le futur jeu multilingue serviront à l'évaluation.
@@ -57,7 +57,7 @@ flowchart LR
 ## 3. Fichiers créés ou modifiés
 
 ```
-askdata/
+AskData/                    # racine du dépôt (anciennement Desktop/AskData/askdata/)
 ├── .env.example            # modèle de configuration, valeurs factices uniquement
 ├── .env                    # configuration locale réelle (NON versionnée, ignorée par git)
 ├── .gitattributes          # force les fins de ligne LF pour .sh/.sql exécutés sous Linux
@@ -81,15 +81,15 @@ askdata/
 ├── data/
 │   ├── raw/                # données téléchargées (ignorées par git, sauf les README)
 │   │   ├── spider/README.md        # où placer Spider téléchargé à la main
-│   │   ├── bird/README.md          # où placer BIRD dev complet ; minidev/ y est extrait
+│   │   ├── bird/README.md          # où placer BIRD dev (dev/) ; mini-dev extrait dans minidev/
 │   │   └── adventureworks/README.md
 │   └── eval/{fr,en,darija}/ # futur jeu d'évaluation multilingue maison (versionné)
 ├── scripts/
 │   ├── _common.py                  # fonctions partagées : .env, téléchargement, décompression sûre
 │   ├── check_env.py                # vérifie l'import et la version des 19 dépendances principales
-│   ├── download_bird_minidev.py    # télécharge et décompresse BIRD mini-dev
+│   ├── download_bird_minidev.py    # télécharge (avec reprise), décompresse et nettoie BIRD mini-dev
 │   ├── setup_adventureworks.py     # télécharge, convertit et charge AdventureWorks
-│   └── check_manual_datasets.py    # vérifie la présence de Spider / BIRD dev / mini-dev
+│   └── check_manual_datasets.py    # vérifie présence ET structure de Spider / BIRD dev / mini-dev
 ├── eval/                   # futurs scripts d'évaluation (vide)
 ├── training/               # futurs notebooks/scripts de fine-tuning LoRA (exécutés sur Colab)
 ├── notebooks/              # notebooks d'exploration
@@ -279,7 +279,27 @@ def safe_extract(archive: Path, target: Path) -> None:
         zf.extractall(target)
 ```
 
-**`download_bird_minidev.py`** — si `data/raw/bird/minidev/` existe déjà et n'est pas vide, ne fait rien ; sinon vérifie la taille (801 Mo ⇒ exige `--yes`), télécharge `minidev.zip`, décompresse dans `data/raw/bird/minidev/` et affiche le nombre de fichiers et la taille totale.
+**`download_bird_minidev.py`** — si les questions sont déjà présentes, ne retélécharge rien ; sinon vérifie la taille (801 Mo ⇒ exige `--yes`), télécharge `minidev.zip` (avec reprise si un `.part` existe), décompresse dans `data/raw/bird/minidev/`, puis fait le ménage :
+
+| Fonction | Rôle |
+|---|---|
+| `flatten()` | remet à plat le niveau en double `minidev/minidev/` (en renommant d'abord le dossier intermédiaire, Windows ignorant la casse) et supprime `__MACOSX` / `.DS_Store` |
+| `drop_duplicate_sqlite()` | supprime `MINIDEV/dev_databases/` **seulement si** chaque fichier est identique à celui de BIRD dev (taille, puis SHA-256 pour les `.sqlite`) ; sinon liste les différences et garde tout |
+| `main()` | enchaîne téléchargement, extraction, ménage, suppression du zip si les questions sont bien extraites, et affiche ce qui est conservé |
+
+```python
+def flatten() -> None:
+    inner = MINIDEV / "minidev"
+    if inner.is_dir():
+        # Windows ignore la casse : minidev/MINIDEV et minidev/minidev sont le MÊME chemin.
+        tmp = MINIDEV / "_a_aplatir"
+        inner.rename(tmp)                      # libère le nom avant de déplacer
+        for item in tmp.iterdir():
+            shutil.move(str(item), str(MINIDEV / item.name))
+        tmp.rmdir()
+```
+
+`download()` (dans `_common.py`) reprend un téléchargement interrompu : si `X.part` existe, il envoie l'en-tête `Range: bytes=<taille>-` ; si le serveur répond `206 Partial Content`, il ajoute la suite au fichier, sinon il repart de zéro. À la fin, la taille obtenue est comparée à la taille annoncée.
 
 **`setup_adventureworks.py`** — entrée : `.env` + conteneur démarré ; sortie : base `adventureworks` remplie et lisible par le lecteur. Étapes :
 
@@ -302,7 +322,7 @@ run(["docker", "exec", "-w", "/tmp/aw", ..., "psql", "-h", "127.0.0.1", "-U", ad
 
 La fonction `run()` masque `PGPASSWORD=...` dans l'affichage pour ne jamais imprimer un mot de passe.
 
-**`check_manual_datasets.py`** — parcourt une liste de chemins attendus (Spider, BIRD dev, mini-dev, AdventureWorks) et affiche « présent / ABSENT » ; code de sortie 1 si quelque chose manque.
+**`check_manual_datasets.py`** — vérifie 13 éléments (Spider, BIRD dev, mini-dev, AdventureWorks) avec de **vrais contrôles** : nombre de questions dans chaque JSON (1 034, 7 000, 1 534, 500…), nombre de bases rangées au bon niveau (`<dossier>/<base>/<base>.sqlite` : 166 pour Spider, 11 pour BIRD dev), taille non nulle pour les dumps et zips. Affiche OK / PROBLÈME avec le détail ; code de sortie 1 au moindre problème. Le contrôle sur les `.sqlite` détecte les dossiers en double laissés par une extraction.
 
 **`check_env.py`** — pour chaque paquet principal : `importlib.import_module(module)` (vrai import, pas seulement « est-il installé ? »), puis `importlib.metadata.version(dist)` ; affiche version, statut et temps d'import ; code 1 en cas d'erreur.
 
@@ -312,8 +332,8 @@ La fonction `run()` masque `PGPASSWORD=...` dans l'affichage pour ne jamais impr
 |---|---|---|---|
 | **AdventureWorks** (Microsoft, version PostgreSQL de lorint) | Entreprise fictive de vélos : 68 tables en 5 schémas (`humanresources`, `person`, `production`, `purchasing`, `sales`) + vues raccourcies (`hr`, `pe`, `pr`, `pu`, `sa`). Clients, produits, commandes (2022-05 → 2025-06), employés, fournisseurs. | **Base métier de démonstration** interrogée par l'agent ; support du **jeu d'évaluation multilingue maison** (questions FR/EN/darija écrites sur ce schéma) ; schéma riche et réaliste, utile pour tester le RAG sur le schéma (68 tables ne tiennent pas confortablement dans un prompt). | Automatique |
 | **BIRD mini-dev** | Sous-ensemble officiel de BIRD : 500 questions de dev sur 11 bases, avec SQL de référence, « evidence » (connaissance externe) et niveau de difficulté (148 simple / 250 moderate / 102 challenging), en versions SQLite, MySQL et PostgreSQL ; ~3,5 Go une fois décompressé. La version PostgreSQL permettra d'évaluer l'agent sur le même SGBD qu'AdventureWorks. | **Évaluation standardisée rapide** sur des bases réelles et « sales » (valeurs ambiguës, besoin de connaissances métier) ; comparaison avec les résultats publiés. | Automatique (801 Mo) |
-| **BIRD dev complet** | 1 534 questions sur 11 bases SQLite (le jeu d'entraînement BIRD, beaucoup plus gros, n'est pas nécessaire). | Évaluation finale plus large que mini-dev. | Manuel (Google Drive) |
-| **Spider** (Yale, 2018) | ~10 000 questions anglaises sur 200 bases SQLite couvrant 138 domaines ; dev = 1 034 questions. | Benchmark de référence historique du Text-to-SQL « cross-domain » ; données d'entraînement possibles pour le LoRA. | Manuel (Google Drive) |
+| **BIRD dev complet** | 1 534 questions sur 11 bases SQLite (1,4 Go) ; SQL de référence en dialecte SQLite uniquement. Attention : 5 de ses 11 bases diffèrent de celles de mini-dev (voir section 8). Le jeu d'entraînement BIRD (« Train Set », très volumineux) n'est pas nécessaire. | Évaluation finale plus large que mini-dev. | Manuel (Google Drive, bouton « Dev Set ») |
+| **Spider 1.0** (Yale, 2018) | Questions anglaises sur des bases SQLite multi-domaines. Mesuré localement : `train_spider.json` 7 000 questions, `dev.json` 1 034 questions, 166 bases (train + dev, 840 Mo) ; plus un jeu de test (`test.json`, `test_database/`, 866 Mo). | Dev : benchmark de référence ; train : réservoir d'exemples few-shot dynamiques et données possibles pour le LoRA ; test : évaluation finale sur bases jamais vues. | Manuel (Google Drive) |
 
 ## 5. Concepts techniques expliqués
 
@@ -353,7 +373,7 @@ La fonction `run()` masque `PGPASSWORD=...` dans l'affichage pour ne jamais impr
 Prérequis : Docker Desktop **démarré**, uv installé.
 
 ```bash
-cd askdata
+cd AskData                           # racine du dépôt
 cp .env.example .env                 # puis remplacer les 3 mots de passe "changeme_*"
 uv sync                              # crée .venv (Python 3.11) et installe principal + dev
 uv run python scripts/check_env.py   # attendu : 19 lignes "OK" puis "Les 19 paquets principaux s'importent sans erreur."
@@ -363,7 +383,8 @@ uv run python scripts/setup_adventureworks.py
 # attendu en fin : "[ok] AdventureWorks chargé : 68 tables, 19 vues (schémas métier)."
 #                  "[ok] Test en askdata_reader : sales.salesorderheader = 31465 lignes"
 uv run python scripts/download_bird_minidev.py --yes   # 801 Mo
-uv run python scripts/check_manual_datasets.py         # liste présent / ABSENT
+# Spider et BIRD dev : téléchargement manuel, voir data/raw/spider/README.md et data/raw/bird/README.md
+uv run python scripts/check_manual_datasets.py         # attendu : 13 × OK, « bien structurés »
 ```
 
 Tester le rôle lecteur (Git Bash ; charge le `.env` puis se connecte en TCP avec mot de passe) :
@@ -478,34 +499,65 @@ ERROR:  permission denied for table currency     (DELETE FROM sales.currency)
 ERROR:  permission denied for database adventureworks   (CREATE SCHEMA pirate)
 ```
 
-**BIRD mini-dev** :
+**BIRD mini-dev** (2026-11-16, après reprise d'un téléchargement interrompu à 672 Mo) :
 
 ```
+[info] taille annoncée : 800.9 Mo
+[info] reprise à 672.1 Mo
 [ok] téléchargé : ...\data\raw\bird\minidev.zip
 [ok] décompressé dans : ...\data\raw\bird\minidev
-[ok] 95 fichiers, 3539.2 Mo au total
+[info] 9 fichier(s) diffèrent de BIRD dev : bases conservées.
+     california_schools\california_schools.sqlite
+     european_football_2\european_football_2.sqlite
+     formula_1\formula_1.sqlite
+     thrombosis_prediction\thrombosis_prediction.sqlite
+     toxicology\toxicology.sqlite
+     (+ 4 fichiers CSV de description)
+[ok] minidev.zip supprimé (extraction réussie)
+[ok] mini-dev conservé : 95 fichiers, 3539.2 Mo
 ```
 
-Contenu mesuré (`data/raw/bird/minidev/minidev/`) : `MINIDEV/` (questions + bases SQLite), `MINIDEV_mysql/BIRD_dev.sql`, `MINIDEV_postgresql/BIRD_dev.sql`. Les fichiers `mini_dev_sqlite.json`, `mini_dev_mysql.json` et `mini_dev_postgresql.json` contiennent chacun **500 questions** ; `dev_tables.json` décrit **11 bases** ; difficulté : 148 `simple`, 250 `moderate`, 102 `challenging`. Champs d'une question : `question_id`, `db_id`, `question`, `evidence`, `SQL`, `difficulty`.
+Contenu mesuré (`data/raw/bird/minidev/`) : `MINIDEV/` (questions + 11 bases SQLite, 1,4 Go), `MINIDEV_mysql/BIRD_dev.sql` (1 042,5 Mo), `MINIDEV_postgresql/BIRD_dev.sql` (1 001,9 Mo).
+
+**Bases mini-dev ≠ bases BIRD dev.** 5 des 11 bases SQLite ont la même taille de fichier mais un contenu différent. Comptage des lignes (mini-dev, BIRD dev) sur les tables qui diffèrent :
+
+| Base | Tables différentes (lignes mini-dev / BIRD dev) |
+|---|---|
+| formula_1 | lapTimes 400 524 / 420 369 ; qualifying 6 967 / 7 397 ; results 23 179 / 23 657 ; races 954 / 976 ; pitStops 5 815 / 6 070 |
+| thrombosis_prediction | Examination 106 / 806 |
+| toxicology | atom 9 111 / 12 333 ; connected 18 312 / 24 758 ; bond 9 156 / 12 379 |
+| california_schools, european_football_2 | mêmes nombres de lignes par table, mais octets différents (valeurs modifiées) |
+
+Conséquence pour l'évaluation : les questions de mini-dev doivent être exécutées sur les bases de **mini-dev**, et celles de BIRD dev sur les bases de **BIRD dev** ; mélanger les deux fausserait l'execution accuracy. Les fichiers `mini_dev_sqlite.json`, `mini_dev_mysql.json` et `mini_dev_postgresql.json` contiennent chacun **500 questions** ; `dev_tables.json` décrit **11 bases** ; difficulté : 148 `simple`, 250 `moderate`, 102 `challenging`. Champs d'une question : `question_id`, `db_id`, `question`, `evidence`, `SQL`, `difficulty`.
 
 **`check_manual_datasets.py`** :
 
-```
-Jeu             État      Chemin
-Spider          ABSENT    data/raw/spider/spider_data/dev.json  (questions de dev (1 034))
-Spider          ABSENT    data/raw/spider/spider_data/tables.json  (schémas des bases)
-Spider          ABSENT    data/raw/spider/spider_data/database  (dossier des bases SQLite)
-BIRD dev        ABSENT    data/raw/bird/dev/dev.json  (questions de dev (1 534))
-BIRD dev        ABSENT    data/raw/bird/dev/dev_tables.json  (schémas des bases)
-BIRD dev        ABSENT    data/raw/bird/dev/dev_databases  (dossier des bases SQLite)
-BIRD mini-dev   présent   data/raw/bird/minidev/minidev/MINIDEV/mini_dev_postgresql.json  (500 questions, ...)
-BIRD mini-dev   présent   data/raw/bird/minidev/minidev/MINIDEV/dev_databases  (11 bases SQLite)
-AdventureWorks  présent   data/raw/adventureworks/AdventureWorks-oltp-install-script.zip  (...)
+(2026-11-16, après téléchargement manuel de Spider et BIRD dev et nettoyage)
 
-6 élément(s) manquant(s) : voir data/raw/spider/README.md et data/raw/bird/README.md
+```
+Jeu             État      Détail                     Chemin
+Spider          OK        1034 (attendu 1034)        data/raw/spider/spider_data/dev.json  (questions de dev)
+Spider          OK        7000 (attendu 7000)        data/raw/spider/spider_data/train_spider.json  (questions d'entraînement)
+Spider          OK        166 (attendu 166)          data/raw/spider/spider_data/tables.json  (schémas des bases)
+Spider          OK        166 bases (attendu 166)    data/raw/spider/spider_data/database  (bases SQLite)
+BIRD dev        OK        1534 (attendu 1534)        data/raw/bird/dev/dev.json  (questions de dev)
+BIRD dev        OK        11 (attendu 11)            data/raw/bird/dev/dev_tables.json  (schémas des bases)
+BIRD dev        OK        11 bases (attendu 11)      data/raw/bird/dev/dev_databases  (bases SQLite)
+BIRD mini-dev   OK        500 (attendu 500)          data/raw/bird/minidev/MINIDEV/mini_dev_sqlite.json  (questions, dialecte SQLite)
+BIRD mini-dev   OK        500 (attendu 500)          data/raw/bird/minidev/MINIDEV/mini_dev_postgresql.json  (questions, dialecte PostgreSQL)
+BIRD mini-dev   OK        500 (attendu 500)          data/raw/bird/minidev/MINIDEV/mini_dev_mysql.json  (questions, dialecte MySQL)
+BIRD mini-dev   OK        1001.9 Mo                  data/raw/bird/minidev/MINIDEV_postgresql/BIRD_dev.sql  (dump PostgreSQL des 11 bases)
+BIRD mini-dev   OK        1042.5 Mo                  data/raw/bird/minidev/MINIDEV_mysql/BIRD_dev.sql  (dump MySQL des 11 bases)
+AdventureWorks  OK        17.5 Mo                    data/raw/adventureworks/AdventureWorks-oltp-install-script.zip  (CSV Microsoft (setup_adventureworks.py))
+
+Tous les jeux de données sont présents et bien structurés.
 ```
 
-Spider et BIRD dev sont absents à ce stade : c'est attendu (téléchargement manuel restant).
+Occupation disque de `data/raw/` : 6,5 Go (BIRD 4,7 Go dont dev 1,4 Go et mini-dev 3,3 Go ; Spider 1,8 Go dont `database/` 840 Mo et `test_database/` 866 Mo ; AdventureWorks 17 Mo). Aucun `__MACOSX`, `.DS_Store` ni `.part` restant.
+
+**Ménage effectué (2026-11-16)** — supprimé : `__MACOSX/` et `.DS_Store` (Spider, BIRD dev), niveau en double `dev_databases/dev_databases/`, `minidev.zip`, `adventureworks/build/` (90 Mo, recréé à la demande), image Docker `ruby:3.3-slim` (240 Mo). Conservé volontairement : le jeu de **test** de Spider (`test.json`, `test_database/`), seul jeu d'évaluation sur des bases jamais vues.
+
+**Déplacement du dépôt** : le projet a été déplacé de `Desktop/AskData/askdata/` vers `Desktop/AskData/`. Vérifié après déplacement : Git propre, `docker compose up -d` retrouve le même volume (`askdata_askdata_pgdata`, le nom du projet compose restant `askdata`), conteneur `healthy`, `SELECT count(*) FROM sales.salesorderheader` en `askdata_reader` → `31465`.
 
 **Idempotence** : une seconde exécution de `setup_adventureworks.py` affiche `[ok] AdventureWorks déjà chargé (schéma sales présent) : chargement ignoré.`, réapplique les droits puis les mêmes contrôles (68 tables, 31 465 lignes).
 
@@ -521,6 +573,12 @@ Spider et BIRD dev sont absents à ce stade : c'est attendu (téléchargement ma
 | `uv sync` non exécuté après `uv lock` dans une même commande PowerShell | Sous PowerShell 5.1, la sortie stderr de uv redirigée (`2>&1`) est traitée comme une erreur, ce qui a faussé la condition d'enchaînement. | `uv run` a effectué la synchronisation automatiquement ; `uv sync` relancé seul confirme `Checked 199 packages`. |
 | Premier `check_env.py` très lent (≈ 5 min au total) | Compilation initiale du bytecode + analyse antivirus des nouveaux fichiers (torch, litellm). | Normal au premier lancement ; deuxième exécution nettement plus rapide (section 8). |
 | Message `mlflow.agent.hint` affiché à l'import de MLflow | Indice informatif ajouté par MLflow 3.x. | Sans conséquence ; masquable avec `MLFLOW_DISABLE_AGENT_HINT=1`. |
+| BIRD mini-dev supprimé (zip **et** dossier extrait) pour gagner de la place | Confusion : seul `minidev.zip` était présenté comme supprimable. | Retéléchargement ; le script supprime désormais le zip lui-même après une extraction réussie. |
+| Téléchargement de mini-dev interrompu à 672 / 801 Mo (fin de session) ; le script repartait de zéro | `download()` ouvrait le `.part` en écriture (`wb`). | Reprise HTTP (`Range: bytes=N-`, réponse `206 Partial Content`) + contrôle de la taille finale ; seuls 129 Mo ont été retéléchargés. |
+| `shutil.Error: Destination path '...\minidev\MINIDEV\MINIDEV' already exists` | Windows ignore la casse : déplacer `minidev/minidev/MINIDEV` vers `minidev/MINIDEV` revient à viser `minidev/minidev`, le dossier source lui-même. | Renommer d'abord le dossier intermédiaire (`_a_aplatir`), puis déplacer son contenu. |
+| Extraction de Spider sous Windows : erreur 0x80070057 sur des fichiers `..._original.csv` | Noms contenant `:` (horodatage), caractère interdit sous Windows. | Fichiers ignorés (inutiles au projet) ; alternative : extraction par Python `zipfile`, qui remplace `:` par `_`. |
+| BIRD dev : bases dans `dev_databases/dev_databases/` + dossier `__MACOSX/` | Structure de l'archive créée sous macOS. | Bases remontées d'un niveau, résidus supprimés ; `check_manual_datasets.py` vérifie maintenant `<dossier>/<base>/<base>.sqlite` (l'ancien contrôle « dossier non vide » n'avait pas détecté le problème). |
+| Hypothèse « les bases SQLite de mini-dev sont des doublons de BIRD dev » fausse | 5 bases sur 11 ont été corrigées par les auteurs de mini-dev (contenu différent, même taille). | Suppression conditionnée à une comparaison SHA-256 octet par octet : rien n'a été supprimé à tort ; les deux versions sont conservées. |
 | Le test « `SET default_transaction_read_only=off; DELETE …` » dans un seul `-c` échoue quand même | Les commandes d'un même `-c` forment une transaction déjà ouverte en lecture seule. | Test plus probant avec `BEGIN READ WRITE` : c'est alors la 2e barrière (privilèges) qui refuse. |
 
 ## 10. Limites connues et prochaines étapes
@@ -529,11 +587,11 @@ Spider et BIRD dev sont absents à ce stade : c'est attendu (téléchargement ma
   - Le contournement uv (chemin explicite vers l'interpréteur) est propre à cette machine ; sur une autre machine, `uv sync` seul devrait suffire.
   - `install.sql` déclare 20 vues ; 19 sont comptées dans `information_schema.tables` pour les 5 schémas métier (à examiner lors de l'introspection du schéma).
   - Le dépôt lorint est téléchargé depuis la branche `master` (non figé sur un commit).
-  - Spider et BIRD dev complet restent à télécharger manuellement.
+  - Spider et BIRD dev dépendent de liens Google Drive : à retélécharger à la main sur une nouvelle machine (procédure dans `data/raw/{spider,bird}/README.md`).
+  - Les 6 bases SQLite identiques entre mini-dev et BIRD dev sont stockées deux fois (≈ 1 Go) : accepté pour garder deux jeux autonomes et simples.
   - La connexion locale par socket dans le conteneur est en mode `trust` (comportement par défaut de l'image) : seul quelqu'un ayant accès à Docker sur la machine peut en profiter ; les connexions TCP exigent le mot de passe.
-  - `minidev.zip` (801 Mo) est conservé dans `data/raw/bird/` après extraction ; il peut être supprimé pour libérer de la place.
   - `torch` (CPU) est installé en local via `sentence-transformers` : c'est la principale cause de la taille du `.venv` et de la lenteur du premier import.
-  - L'image `ruby:3.3-slim` (240 Mo) reste en cache Docker : `docker image rm ruby:3.3-slim` pour la supprimer.
+  - L'image `ruby:3.3-slim` a été supprimée : elle sera retéléchargée (≈ 240 Mo) si `setup_adventureworks.py` doit recharger la base.
 - **Prochaines étapes** : `01_base-de-donnees` — module `db/` (connexion SQLAlchemy en `askdata_reader`, introspection du schéma AdventureWorks, descriptions des tables/colonnes), puis embeddings du schéma dans pgvector pour le schema linking (`02_schema-linking`), et construction du jeu d'évaluation multilingue.
 
 ## 11. Lien avec le rapport
@@ -553,3 +611,5 @@ Captures d'écran à faire (à ranger dans `docs/rapport/captures/`) :
 5. `ch3_securite_double_barriere.png` — refus `permission denied` avec `BEGIN READ WRITE`.
 6. `ch5_arborescence.png` — arborescence du dépôt dans l'éditeur.
 7. `ch4_bird_minidev.png` — contenu de `data/raw/bird/minidev/`.
+8. `ch4_check_datasets.png` — sortie de `check_manual_datasets.py` (13 × OK).
+9. `ch4_bird_minidev_vs_dev.png` — tableau des différences de lignes entre bases mini-dev et BIRD dev (section 8).
