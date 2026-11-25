@@ -19,6 +19,9 @@ __pycache__/
 # Suivi d'expériences / sorties locales
 mlruns/
 mlartifacts/
+mlflow.db
+# Prédictions détaillées (volumineuses, regénérables) ; les résumés *.summary.json sont versionnés
+eval/results/*.jsonl
 training/outputs/
 *.safetensors
 *.gguf
@@ -28,3 +31,4 @@ training/outputs/
 Thumbs.db
 .vscode/
 .idea/
+eval/results/*.log

@@ -1,0 +1,31 @@
+{
+  "model": "ollama_chat/qwen2.5-coder:7b",
+  "prompt_version": "baseline_v1",
+  "use_evidence": true,
+  "predictions": "bird_minidev_qwen2.5-coder-7b_baseline_v1_n500_20261124-224533.jsonl",
+  "metrics": {
+    "n_questions": 500,
+    "execution_accuracy": 0.428,
+    "ex_simple": 0.5878378378378378,
+    "n_simple": 148,
+    "ex_moderate": 0.388,
+    "n_moderate": 250,
+    "ex_challenging": 0.29411764705882354,
+    "n_challenging": 102,
+    "valid_sql_rate": 0.812,
+    "validator_pass_rate": 0.996,
+    "n_llm_error": 0,
+    "n_no_sql": 0,
+    "n_invalid_sql": 2,
+    "n_execution_error": 92,
+    "n_gold_error": 0,
+    "execution_accuracy_gold_ok": 0.428,
+    "latency_median_s": 9.126359300018521,
+    "latency_p95_s": 22.69692698999716,
+    "latency_mean_s": 11.011929494598881,
+    "llm_latency_median_s": 9.111295799986692,
+    "prompt_tokens_mean": 704.376,
+    "prompt_tokens_max": 1675,
+    "wall_time_s": 5521.915609799966
+  }
+}

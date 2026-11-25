@@ -1,0 +1,86 @@
+"""Interface Streamlit minimale de la baseline AskData (base adventureworks).
+
+Lancement : uv run streamlit run src/askdata/ui/app.py
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+from askdata.agent.baseline import BaselineAgent
+from askdata.config import get_settings
+
+STATUS_MESSAGES = {
+    "llm_error": "Le modèle de langage ne répond pas. Vérifiez qu'Ollama est lancé "
+                 "(`ollama serve`) et que le modèle est installé.",
+    "no_sql": "Le modèle n'a pas produit de requête SQL. Essayez de reformuler la question.",
+    "invalid_sql": "La requête générée a été refusée par le validateur "
+                   "(seules les lectures SELECT / WITH sont autorisées).",
+    "execution_error": "La requête est valide mais PostgreSQL a renvoyé une erreur.",
+}
+
+EXAMPLES = [
+    "Quels sont les 5 produits les plus vendus ?",
+    "What is the total sales amount per year?",
+    "Combien de clients avons-nous par pays ?",
+]
+
+st.set_page_config(page_title="AskData — baseline", page_icon="🗄️", layout="wide")
+
+
+@st.cache_resource(show_spinner="Connexion à la base et lecture du schéma...")
+def get_agent() -> BaselineAgent:
+    return BaselineAgent()
+
+
+settings = get_settings()
+st.title("AskData")
+st.caption(f"Baseline Text-to-SQL · base **{settings.pg_db}** (lecture seule) · "
+           f"modèle **{settings.llm_model}**")
+
+try:
+    agent = get_agent()
+except Exception as exc:  # base arrêtée, mot de passe faux...
+    st.error(f"Impossible de se connecter à PostgreSQL : {exc}")
+    st.info("Lancer le conteneur : `docker compose up -d`")
+    st.stop()
+
+with st.sidebar:
+    st.subheader("Schéma")
+    st.write(f"{len(agent.schema.tables)} tables, "
+             f"{sum(len(t.columns) for t in agent.schema.tables)} colonnes")
+    with st.expander("Voir le schéma envoyé au LLM"):
+        st.code(agent.schema_text, language="text")
+    st.subheader("Exemples")
+    for ex in EXAMPLES:
+        if st.button(ex, width="stretch"):
+            st.session_state["question"] = ex
+
+with st.form("ask"):
+    question = st.text_area("Votre question (français, anglais ou darija)",
+                            key="question", height=80,
+                            placeholder="Quels sont les 5 produits les plus vendus ?")
+    submitted = st.form_submit_button("Demander", type="primary")
+
+if submitted and question.strip():
+    with st.spinner("Génération du SQL et exécution..."):
+        result = agent.run(question)
+
+    st.subheader("SQL généré")
+    st.code(result.sql or "(aucune requête)", language="sql")
+
+    if result.status == "ok":
+        df = pd.DataFrame(result.rows, columns=result.columns)
+        st.subheader(f"Résultat — {result.row_count} ligne(s)"
+                     + (" (tronqué)" if result.truncated else ""))
+        st.dataframe(df, width="stretch", hide_index=True)
+    else:
+        st.error(STATUS_MESSAGES.get(result.status, "Erreur."))
+        if result.error:
+            st.caption(f"Détail technique : {result.error}")
+
+    st.caption(f"Latence totale {result.latency_s:.1f} s (LLM {result.llm_latency_s:.1f} s, "
+               f"base {result.db_latency_s * 1000:.0f} ms) · prompt {result.prompt_version}")
+    with st.expander("Réponse brute du LLM"):
+        st.text(result.raw_llm_output or "")

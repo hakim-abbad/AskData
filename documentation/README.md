@@ -7,6 +7,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | N° | Fichier | Résumé |
 |---|---|---|
 | 00 | [00_initialisation.md](00_initialisation.md) | Socle du projet : structure du dépôt, environnement uv/Python 3.11 et dépendances, PostgreSQL 16 + pgvector en Docker avec rôle lecture seule, AdventureWorks chargé, Spider / BIRD dev / BIRD mini-dev téléchargés, nettoyés et vérifiés. |
+| 01 | [01_baseline.md](01_baseline.md) | Baseline Text-to-SQL de bout en bout : extraction automatique du schéma, validateur sqlglot (SELECT/WITH seuls, LIMIT ajouté), exécution lecture seule avec timeout, agent question + schéma complet → qwen2.5-coder:7b (Ollama, via litellm), CLI, Streamlit, BIRD mini-dev chargé dans PostgreSQL, évaluation `eval/run_bird.py` + MLflow. **EX 42,8 %** sur les 500 questions. |
 
 ## Vue d'ensemble du projet
 
@@ -28,8 +29,17 @@ flowchart LR
 | Partie | État | Ce qui existe |
 |---|---|---|
 | 00 Initialisation | terminée | Dépôt, environnement Python, PostgreSQL + pgvector, rôles, AdventureWorks chargé, BIRD mini-dev, scripts de vérification. |
-| Agent, API, interface, évaluation, fine-tuning | à venir | Dossiers et paquets vides uniquement. |
+| 01 Baseline | terminée | Couche base (`db/`), validateur SQL, agent baseline (sans RAG, exemples, auto-correction ni détection de langue), CLI `python -m askdata.agent`, interface Streamlit, base `bird_minidev`, script d'évaluation BIRD + MLflow. Score de référence : EX 42,8 % (simple 58,8 %, moderate 38,8 %, challenging 29,4 %). |
+| RAG schéma, exemples dynamiques, auto-correction, langue/clarification, API, jeu multilingue, fine-tuning | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : à construire dans `data/eval/`.
+
+Depuis la phase 1, le même conteneur héberge aussi la base `bird_minidev` (75 tables réparties en 11 schémas, un par base BIRD, 3,9 millions de lignes, SELECT seul pour `askdata_reader`). Le LLM local est `qwen2.5-coder:7b` servi par Ollama ; les runs d'évaluation sont enregistrés dans MLflow (store local `sqlite:///mlflow.db`, expérience `askdata-bird-minidev`).
+
+Tableau d'ablations (BIRD mini-dev, 500 questions, execution accuracy) :
+
+| Configuration | EX | simple | moderate | challenging | Run MLflow |
+|---|---|---|---|---|---|
+| Baseline (qwen2.5-coder:7b, schéma complet + evidence) | 42,8 % | 58,8 % | 38,8 % | 29,4 % | `d85f979dac3b40448f5ef928d10164c5` |
 
 Voir aussi : [journal du rapport](../docs/rapport/JOURNAL.md) · [plan du rapport](../docs/rapport/PLAN_RAPPORT.md).

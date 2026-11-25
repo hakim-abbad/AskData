@@ -1,0 +1,8 @@
+# Configuration Streamlit d'AskData (lue depuis le dossier où l'on lance streamlit)
+[server]
+# L'interface interroge la base : on ne l'expose pas sur le réseau local
+address = "localhost"
+headless = true
+
+[browser]
+gatherUsageStats = false
