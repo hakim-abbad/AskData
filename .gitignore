@@ -32,3 +32,4 @@ Thumbs.db
 .vscode/
 .idea/
 eval/results/*.log
+CLAUDE.md
