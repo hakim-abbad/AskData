@@ -1,6 +1,6 @@
 # 01 — Baseline Text-to-SQL de bout en bout (phase 1)
 
-> Auteur : Hakim (avec assistance Claude Code) · Date : 2026-11-24 · Chapitres du rapport : Ch5.2, Ch5.3, Ch5.4, Ch6
+> Auteurs : Hakim Abbad El Andaloussi, Achraf El Khadrissi · Date : 2026-11-24 · Chapitres du rapport : Ch5.2, Ch5.3, Ch5.4, Ch6
 
 ---
 

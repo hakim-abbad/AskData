@@ -1,6 +1,6 @@
 # 00 — Initialisation du projet (phase 0)
 
-> Auteur : Hakim (avec assistance Claude Code) · Date : 2026-11-15 · Chapitres du rapport : Ch1, Ch3, Ch4, Ch5.1
+> Auteurs : Hakim Abbad El Andaloussi, Achraf El Khadrissi · Date : 2026-11-15 · Chapitres du rapport : Ch1, Ch3, Ch4, Ch5.1
 
 ---
 
@@ -51,7 +51,7 @@ flowchart LR
 8. `scripts/download_bird_minidev.py` : téléchargement + décompression de BIRD mini-dev, avec garde-fou > 500 Mo.
 9. `scripts/setup_adventureworks.py` : téléchargement des CSV Microsoft et des scripts lorint, conversion des CSV dans un conteneur Ruby éphémère, chargement dans PostgreSQL, droits SELECT pour le lecteur.
 10. `scripts/check_manual_datasets.py` + `data/raw/{spider,bird}/README.md` : procédure et vérification des téléchargements manuels (Google Drive).
-11. `CLAUDE.md` (règles permanentes), `docs/rapport/PLAN_RAPPORT.md`, `docs/rapport/JOURNAL.md` (modèle + entrée phase 0), ce fichier et `documentation/README.md`.
+11. `docs/rapport/PLAN_RAPPORT.md`, `docs/rapport/JOURNAL.md` (modèle + entrée phase 0), ce fichier et `documentation/README.md`.
 12. Dépôt Git initialisé, premier commit `chore: initialisation du projet AskData` (rien n'est poussé en ligne).
 
 ## 3. Fichiers créés ou modifiés
@@ -63,7 +63,6 @@ AskData/                    # racine du dépôt (anciennement Desktop/AskData/as
 ├── .gitattributes          # force les fins de ligne LF pour .sh/.sql exécutés sous Linux
 ├── .gitignore              # exclut secrets, .venv, data/raw/, sorties MLflow et modèles
 ├── .python-version         # indique à uv la version de Python du projet (3.11)
-├── CLAUDE.md               # règles permanentes du projet (documentation, journal, sécurité)
 ├── README.md               # présentation et démarrage rapide
 ├── docker-compose.yml      # service PostgreSQL 16 + pgvector
 ├── pyproject.toml          # métadonnées du projet et dépendances (3 groupes)
