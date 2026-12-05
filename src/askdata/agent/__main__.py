@@ -4,6 +4,8 @@ Options :
   --show-prompt   affiche le prompt envoyé au LLM (et sa taille)
   --json          sortie JSON brute (AgentResult) au lieu du tableau
   --max-rows N    nombre de lignes affichées (défaut 20)
+  --agent NOM     baseline (phase 1) ou graph (agent v2 avec auto-correction, défaut)
+  --max-attempts  générations maximales de l'agent graph (défaut 3)
 """
 
 from __future__ import annotations
@@ -12,7 +14,8 @@ import argparse
 import json
 import sys
 
-from askdata.agent.baseline import BaselineAgent
+from askdata.agent.factory import AGENTS, DEFAULT_AGENT, make_agent
+from askdata.agent.graph import DEFAULT_MAX_ATTEMPTS
 
 
 def _fmt(v) -> str:
@@ -39,14 +42,16 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # console Windows : accents et darija
         stream.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(prog="python -m askdata.agent",
-                                description="AskData baseline : question -> SQL -> résultat")
+                                description="AskData : question -> SQL -> résultat")
     p.add_argument("question")
     p.add_argument("--show-prompt", action="store_true")
     p.add_argument("--json", action="store_true")
     p.add_argument("--max-rows", type=int, default=20)
+    p.add_argument("--agent", choices=AGENTS, default=DEFAULT_AGENT)
+    p.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS)
     args = p.parse_args(argv)
 
-    with BaselineAgent() as agent:
+    with make_agent(args.agent, max_attempts=args.max_attempts) as agent:
         if args.show_prompt:
             for m in agent.build_messages(args.question):
                 print(f"===== {m['role']} =====\n{m['content']}\n")
@@ -67,6 +72,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n{result.row_count} ligne(s){' (tronqué)' if result.truncated else ''}")
     else:
         print(f"[{result.status}] {result.error}")
+    if result.attempts > 1:
+        print(f"Auto-correction : {result.attempts} tentatives")
+        for step in result.trace[:-1]:
+            print(f"  - tentative {step['attempt']} : {step['status']} : {step['error']}")
     print(f"Latence : {result.latency_s:.1f} s (LLM {result.llm_latency_s:.1f} s, "
           f"base {result.db_latency_s * 1000:.0f} ms) ; tokens prompt={result.prompt_tokens}, "
           f"réponse={result.completion_tokens}")

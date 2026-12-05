@@ -16,6 +16,8 @@ Usage :
   uv run python eval/run_bird.py --limit 20
   uv run python eval/run_bird.py                      # les 500 questions
   uv run python eval/run_bird.py --resume eval/results/<fichier>.jsonl   # reprendre un run
+  uv run python eval/run_bird.py --agent graph --max-attempts 1   # prompt v2 sans correction
+  uv run python eval/run_bird.py --agent graph --max-attempts 3   # agent v2 avec correction
 """
 
 from __future__ import annotations
@@ -35,6 +37,9 @@ from pathlib import Path
 from typing import Any
 
 from askdata.agent.baseline import PROMPT_VERSION, BaselineAgent
+from askdata.agent.factory import AGENTS, make_agent
+from askdata.agent.graph import PROMPT_VERSION as GRAPH_PROMPT_VERSION
+from askdata.agent.graph import REPAIR_PROMPT_VERSION
 from askdata.agent.prompts import load_prompt
 from askdata.config import ROOT, get_settings
 from askdata.db import connect, execute_query
@@ -116,6 +121,10 @@ def compute_metrics(records: list[dict]) -> dict[str, float]:
     m["latency_mean_s"] = statistics.fmean(lat)
     if llm_lat:
         m["llm_latency_median_s"] = statistics.median(llm_lat)
+    attempts = [r.get("attempts", 1) for r in records]
+    m["attempts_mean"] = statistics.fmean(attempts)
+    m["n_repaired"] = sum(a > 1 for a in attempts)
+    m["n_repaired_correct"] = sum(r.get("attempts", 1) > 1 and r["correct"] for r in records)
     toks = [r["prompt_tokens"] for r in records if r.get("prompt_tokens")]
     if toks:
         m["prompt_tokens_mean"] = statistics.fmean(toks)
@@ -138,6 +147,10 @@ def print_metrics(m: dict) -> None:
           f"| gold en erreur={int(m['n_gold_error'])}")
     print(f"Latence médiane / p95     : {m['latency_median_s']:.1f} s / "
           f"{m['latency_p95_s']:.1f} s (moyenne {m['latency_mean_s']:.1f} s)")
+    if m.get("n_repaired"):
+        print(f"Auto-correction           : {int(m['n_repaired'])} questions corrigées au moins "
+              f"une fois, dont {int(m['n_repaired_correct'])} justes à la fin "
+              f"(tentatives moyennes {m['attempts_mean']:.2f})")
     if "prompt_tokens_mean" in m:
         print(f"Tokens de prompt          : moyenne {m['prompt_tokens_mean']:.0f}, "
               f"max {m['prompt_tokens_max']:.0f}")
@@ -167,6 +180,7 @@ def evaluate_question(item: dict, agent: BaselineAgent, conn, row_limit: int,
         "db_latency_s": res.db_latency_s, "gold_latency_s": gold.latency_s,
         "prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
         "raw_llm_output": res.raw_llm_output,
+        "attempts": res.attempts, "trace": res.trace,
     }
 
 
@@ -192,12 +206,16 @@ def log_mlflow(args, settings, metrics: dict, out: Path, summary_path: Path,
     if mlflow.get_experiment_by_name(EXPERIMENT) is None:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(ROOT / "mlruns").as_uri())
     mlflow.set_experiment(EXPERIMENT)
-    run_name = f"baseline-{model.split('/')[-1]}-n{int(metrics['n_questions'])}"
+    label = "baseline" if args.agent == "baseline" else f"graph-a{args.max_attempts}"
+    n = int(metrics["n_questions"])
+    run_name = f"{label}-{model.split('/')[-1]}-{args.prompt_version}-n{n}"
+    phase = "1-baseline" if args.agent == "baseline" else "2b-auto-correction"
     with mlflow.start_run(run_name=run_name):
-        mlflow.set_tags({"phase": "1-baseline", "dataset": "bird-minidev-postgresql",
+        mlflow.set_tags({"phase": phase, "dataset": "bird-minidev-postgresql",
                          "git_commit": git_commit(), "started_at": started})
         mlflow.log_params({
-            "model": model, "prompt_version": args.prompt_version,
+            "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
+            "max_attempts": args.max_attempts if args.agent == "graph" else 1,
             "use_evidence": not args.no_evidence, "schema": "full schema of db_id",
             "limit": args.limit, "db_ids": ",".join(args.db_ids or []) or "all",
             "row_limit": args.row_limit, "statement_timeout_s": settings.statement_timeout_s,
@@ -209,6 +227,8 @@ def log_mlflow(args, settings, metrics: dict, out: Path, summary_path: Path,
         mlflow.log_artifact(str(out), "predictions")
         mlflow.log_artifact(str(summary_path), "summary")
         mlflow.log_artifact(str(load_prompt(args.prompt_version).path), "prompt")
+        if args.agent == "graph":
+            mlflow.log_artifact(str(load_prompt(REPAIR_PROMPT_VERSION).path), "prompt")
         return mlflow.active_run().info.run_id
 
 
@@ -220,7 +240,12 @@ def main() -> int:
     p.add_argument("--limit", type=int, default=None, help="n'évaluer que les N premières")
     p.add_argument("--db-ids", nargs="*", default=None, help="restreindre à ces bases")
     p.add_argument("--model", default=None, help="remplace LLM_MODEL (format litellm)")
-    p.add_argument("--prompt-version", default=PROMPT_VERSION)
+    p.add_argument("--agent", choices=AGENTS, default="baseline",
+                   help="baseline (phase 1) ou graph (agent v2 avec auto-correction)")
+    p.add_argument("--max-attempts", type=int, default=3,
+                   help="agent graph : générations maximales (1 = pas de correction)")
+    p.add_argument("--prompt-version", default=None,
+                   help="défaut : baseline_v1 (baseline) ou agent_v2 (graph)")
     p.add_argument("--no-evidence", action="store_true", help="ne pas fournir le champ evidence")
     p.add_argument("--row-limit", type=int, default=100_000,
                    help="lignes max lues par requête (prédite et gold)")
@@ -228,6 +253,8 @@ def main() -> int:
     p.add_argument("--no-mlflow", action="store_true")
     args = p.parse_args()
 
+    if args.prompt_version is None:
+        args.prompt_version = PROMPT_VERSION if args.agent == "baseline" else GRAPH_PROMPT_VERSION
     settings = get_settings()
     model = args.model or settings.llm_model
     items = json.loads(QUESTIONS.read_text(encoding="utf-8"))
@@ -244,11 +271,14 @@ def main() -> int:
                 if line.strip()}
     else:
         slug = model.split("/")[-1].replace(":", "-")
-        name = f"bird_minidev_{slug}_{args.prompt_version}_n{len(items)}_{started}.jsonl"
+        tag = args.prompt_version
+        if args.agent == "graph":
+            tag += f"-a{args.max_attempts}"
+        name = f"bird_minidev_{slug}_{tag}_n{len(items)}_{started}.jsonl"
         out = RESULTS_DIR / name
         done = set()
     todo = [it for it in items if it["question_id"] not in done]
-    print(f"Modèle {model} | prompt {args.prompt_version} | evidence "
+    print(f"Agent {args.agent} | modèle {model} | prompt {args.prompt_version} | evidence "
           f"{'non' if args.no_evidence else 'oui'} | {len(todo)} questions à évaluer "
           f"({len(done)} déjà faites) -> {out.relative_to(ROOT)}")
 
@@ -266,10 +296,11 @@ def main() -> int:
                 db = it["db_id"]
                 if db not in agents:
                     conns[db] = connect(settings.bird_db, search_path=db, settings=settings)
-                    agents[db] = BaselineAgent(schemas=[db], qualify=False, conn=conns[db],
-                                               settings=settings, model=model,
-                                               prompt_version=args.prompt_version,
-                                               row_limit=args.row_limit)
+                    agents[db] = make_agent(args.agent, max_attempts=args.max_attempts,
+                                            schemas=[db], qualify=False, conn=conns[db],
+                                            settings=settings, model=model,
+                                            prompt_version=args.prompt_version,
+                                            row_limit=args.row_limit)
                 rec = evaluate_question(it, agents[db], conns[db], args.row_limit,
                                         not args.no_evidence)
                 f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
@@ -280,8 +311,8 @@ def main() -> int:
                 eta = elapsed / n_done * (len(todo) - n_done)
                 print(f"[{n_done:>3}/{len(todo)}] q{it['question_id']:<5} {db:<24} "
                       f"{it['difficulty']:<11} {'OK ' if rec['correct'] else 'KO '} "
-                      f"{rec['status']:<15} {rec['latency_s']:5.1f}s | EX {n_ok / n_done:.1%} "
-                      f"| reste ~{eta / 60:.0f} min", flush=True)
+                      f"{rec['status']:<15} a{rec['attempts']} {rec['latency_s']:5.1f}s "
+                      f"| EX {n_ok / n_done:.1%} | reste ~{eta / 60:.0f} min", flush=True)
     except KeyboardInterrupt:
         print(f"\nInterrompu : reprendre avec --resume {out.relative_to(ROOT)}")
         return 130
@@ -303,7 +334,8 @@ def main() -> int:
           f"(dont cette exécution {wall / 60:.1f} min)")
 
     summary_path.write_text(json.dumps({
-        "model": model, "prompt_version": args.prompt_version,
+        "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
+        "max_attempts": args.max_attempts if args.agent == "graph" else 1,
         "use_evidence": not args.no_evidence, "predictions": out.name, "metrics": metrics,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Prédictions : {out.relative_to(ROOT)}\nRésumé      : {summary_path.relative_to(ROOT)}")

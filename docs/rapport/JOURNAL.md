@@ -58,3 +58,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : nom du fichier de sortie tronqué au point de `qwen2.5` (construit depuis `stem`).
 - Résultats / chiffres : 94 échecs techniques (47 colonnes inexistantes, 21 fonctions/opérateurs, 8 GROUP BY) ; 192 erreurs de sens (93 valeurs différentes, 36 résultats vides, 27 nombres de lignes, 30 colonnes en trop, 6 manquantes) ; plafond « colonnes demandées seulement » +15 réponses (+3 points) ; annotation : jointures 9/30, indice ignoré 6/30, colonnes en trop 5/30, référence discutable (tri des NULL) 3/30.
 - Captures à faire : ch6_analyse_erreurs.
+
+## [2026-12-05] Phase 2b — Agent v2 : auto-correction et prompt v2
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch5.2, Ch6
+- Documentation : documentation/03_agent-v2-auto-correction.md
+- Réalisé : `GraphAgent` (graphe LangGraph generate → validate → execute → record → repair, 3 générations max, trace par tentative) ; `tools/error_hints.py` (pistes de correction : colonnes/tables proches, 12 fonctions SQLite/MySQL traduites, NULLIF, GROUP BY, CAST, LIMIT a,b) ; prompts `agent_v2` et `repair_v1` ; `agent/factory.py` ; CLI `--agent/--max-attempts` ; Streamlit sur l'agent v2 avec panneau des tentatives ; `run_bird.py --agent graph --max-attempts N` + métriques de correction ; 15 tests.
+- Décisions et justification : correction après exécution à partir du message PostgreSQL (aucun faux positif) ; conversation qui s'allonge ; 3 générations (cahier des charges) ; pas de relance sur résultat vide ; baseline inchangée pour rester reproductible ; `--max-attempts 1` pour isoler l'effet du prompt.
+- Problèmes rencontrés et solutions : section system obligatoire dans le chargeur de prompts (rendue facultative) ; tests sans LLM ni base (dépendances injectables).
+- Résultats / chiffres : 53 tests OK hors base, ruff OK ; scores BIRD à mesurer (runs a1 et a3).
+- Captures à faire : ch5_streamlit_autocorrection ; ch5_cli_autocorrection ; ch6_bird_v2_a1 ; ch6_bird_v2_a3.
