@@ -1,0 +1,87 @@
+{
+  "n": 500,
+  "correct": 214,
+  "technical": 94,
+  "semantic": 192,
+  "exec_causes": {
+    "Colonne inexistante": 47,
+    "Fonction inexistante / mauvais type d'argument": 21,
+    "GROUP BY / agrégat mal formé": 8,
+    "Division par zéro": 5,
+    "Colonne ambiguë": 4,
+    "Syntaxe": 3,
+    "Autre": 3,
+    "Table inexistante / alias manquant": 2,
+    "Types incompatibles": 1
+  },
+  "semantic_shapes": {
+    "pred_vide": 36,
+    "gold_vide": 0,
+    "cols_en_trop_contient_reponse": 15,
+    "cols_en_trop": 15,
+    "cols_manquantes": 6,
+    "nb_lignes_diff": 27,
+    "valeurs_diff": 93
+  },
+  "semantic_more_tables": 34,
+  "semantic_fewer_tables": 42,
+  "semantic_new_literals": 35,
+  "ceiling_only_asked_columns": 15,
+  "by_db": {
+    "california_schools": {
+      "juste": 10,
+      "sens": 13,
+      "technique": 7
+    },
+    "card_games": {
+      "sens": 25,
+      "juste": 23,
+      "technique": 4
+    },
+    "codebase_community": {
+      "sens": 21,
+      "juste": 19,
+      "technique": 9
+    },
+    "debit_card_specializing": {
+      "juste": 15,
+      "sens": 8,
+      "technique": 7
+    },
+    "european_football_2": {
+      "juste": 21,
+      "sens": 19,
+      "technique": 11
+    },
+    "financial": {
+      "sens": 17,
+      "juste": 4,
+      "technique": 11
+    },
+    "formula_1": {
+      "technique": 13,
+      "sens": 29,
+      "juste": 24
+    },
+    "student_club": {
+      "juste": 32,
+      "sens": 7,
+      "technique": 9
+    },
+    "superhero": {
+      "juste": 38,
+      "sens": 12,
+      "technique": 2
+    },
+    "thrombosis_prediction": {
+      "sens": 21,
+      "technique": 15,
+      "juste": 14
+    },
+    "toxicology": {
+      "juste": 14,
+      "technique": 6,
+      "sens": 20
+    }
+  }
+}

@@ -48,3 +48,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : port 5432 occupé par un autre conteneur (libéré par l'utilisateur) ; connexions de 11 s via `localhost`/IPv6 (127.0.0.1 forcé) ; domaines AdventureWorks affichés à la place des types (résolution via `pg_type`) ; lignes `OWNER TO xiaolongli` du dump (filtrées) ; erreur CUDA ponctuelle d'Ollama au premier appel (non reproduite) ; MLflow refusant `./mlruns` (SQLite) ; Streamlit exposé sur 0.0.0.0 et port 8501 pris (`.streamlit/config.toml`, port 8502).
 - Résultats / chiffres : BIRD mini-dev 500 questions : **EX 42,8 %** (simple 58,8 %, moderate 38,8 %, challenging 29,4 %), SQL valide 81,2 %, validateur 99,6 %, 92 erreurs d'exécution (dont 47 colonnes inexistantes), latence médiane 9,1 s / p95 22,7 s, 92 min, run MLflow `d85f979dac3b40448f5ef928d10164c5` ; meilleure base superhero 73,1 %, pire financial 12,5 % ; requêtes de référence 500/500 exécutables ; chargement BIRD 75 tables / 3 898 114 lignes en 215 s ; CLI AdventureWorks « 5 produits les plus vendus » correcte en 58,5 s ; 46 tests OK, ruff OK.
 - Captures à faire : ch5_cli_baseline ; ch5_streamlit_baseline ; ch5_streamlit_erreur ; ch3_validateur_refus ; ch4_bird_chargement ; ch6_bird_run_complet ; ch6_mlflow_runs ; ch6_mlflow_run_detail.
+
+## [2026-12-05] Phase 2a — Analyse des erreurs de la baseline
+- Auteur : Hakim
+- Chapitre du rapport : Ch6
+- Documentation : documentation/02_analyse-erreurs.md
+- Réalisé : script `eval/analyze_errors.py` (classement automatique des échecs techniques par message d'erreur et des erreurs de sens par forme du résultat, indicateurs tables / littéraux, plafond, export d'échantillon) ; annotation manuelle de 30 erreurs de sens (graine 0).
+- Décisions et justification : classement automatique + échantillon annoté (l'automatique ne voit que la forme, l'annotation donne la cause) ; ordre de la phase 2 fixé d'après les chiffres : auto-correction et prompt v2, puis descriptions/valeurs de colonnes, exemples dynamiques, sélection du schéma.
+- Problèmes rencontrés et solutions : nom du fichier de sortie tronqué au point de `qwen2.5` (construit depuis `stem`).
+- Résultats / chiffres : 94 échecs techniques (47 colonnes inexistantes, 21 fonctions/opérateurs, 8 GROUP BY) ; 192 erreurs de sens (93 valeurs différentes, 36 résultats vides, 27 nombres de lignes, 30 colonnes en trop, 6 manquantes) ; plafond « colonnes demandées seulement » +15 réponses (+3 points) ; annotation : jointures 9/30, indice ignoré 6/30, colonnes en trop 5/30, référence discutable (tri des NULL) 3/30.
+- Captures à faire : ch6_analyse_erreurs.

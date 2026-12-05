@@ -8,6 +8,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 |---|---|---|
 | 00 | [00_initialisation.md](00_initialisation.md) | Socle du projet : structure du dépôt, environnement uv/Python 3.11 et dépendances, PostgreSQL 16 + pgvector en Docker avec rôle lecture seule, AdventureWorks chargé, Spider / BIRD dev / BIRD mini-dev téléchargés, nettoyés et vérifiés. |
 | 01 | [01_baseline.md](01_baseline.md) | Baseline Text-to-SQL de bout en bout : extraction automatique du schéma, validateur sqlglot (SELECT/WITH seuls, LIMIT ajouté), exécution lecture seule avec timeout, agent question + schéma complet → qwen2.5-coder:7b (Ollama, via litellm), CLI, Streamlit, BIRD mini-dev chargé dans PostgreSQL, évaluation `eval/run_bird.py` + MLflow. **EX 42,8 %** sur les 500 questions. |
+| 02 | [02_analyse-erreurs.md](02_analyse-erreurs.md) | Analyse des 286 erreurs de la baseline : 94 échecs techniques classés par cause (47 colonnes inexistantes), 192 erreurs de sens classées par forme du résultat, 30 cas annotés à la main (jointures, indice ignoré, colonnes en trop), plafond +3 points en ne renvoyant que les colonnes demandées, et ordre justifié des améliorations de la phase 2. |
 
 ## Vue d'ensemble du projet
 
@@ -30,6 +31,7 @@ flowchart LR
 |---|---|---|
 | 00 Initialisation | terminée | Dépôt, environnement Python, PostgreSQL + pgvector, rôles, AdventureWorks chargé, BIRD mini-dev, scripts de vérification. |
 | 01 Baseline | terminée | Couche base (`db/`), validateur SQL, agent baseline (sans RAG, exemples, auto-correction ni détection de langue), CLI `python -m askdata.agent`, interface Streamlit, base `bird_minidev`, script d'évaluation BIRD + MLflow. Score de référence : EX 42,8 % (simple 58,8 %, moderate 38,8 %, challenging 29,4 %). |
+| 02 Analyse d'erreurs | terminée | `eval/analyze_errors.py`, résumé `*.errors.json`, échantillon annoté ; priorités de la phase 2 fixées. |
 | RAG schéma, exemples dynamiques, auto-correction, langue/clarification, API, jeu multilingue, fine-tuning | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : à construire dans `data/eval/`.
