@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_bird as rb  # noqa: E402  (fonctions de comparaison et de métriques communes)
 
 from askdata.agent.factory import AGENTS, make_agent  # noqa: E402
+from askdata.agent.graph import ENRICHED_PROMPT_VERSION  # noqa: E402
 from askdata.agent.graph import PROMPT_VERSION as GRAPH_PROMPT_VERSION  # noqa: E402
 from askdata.config import ROOT, get_settings  # noqa: E402
 from askdata.db import connect, execute_query  # noqa: E402
@@ -91,6 +92,8 @@ def main() -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--agent", choices=AGENTS, default="graph")
     p.add_argument("--max-attempts", type=int, default=3)
+    p.add_argument("--enrich", action="store_true",
+                   help="schéma enrichi (commentaires PostgreSQL + valeurs réelles), prompt v3")
     p.add_argument("--prompt-version", default=None)
     p.add_argument("--langs", nargs="*", default=list(LANGS), choices=LANGS)
     p.add_argument("--limit", type=int, default=None, help="n'évaluer que les N premières")
@@ -99,8 +102,11 @@ def main() -> int:
     p.add_argument("--resume", type=Path, default=None)
     p.add_argument("--no-mlflow", action="store_true")
     args = p.parse_args()
+    if args.enrich and args.agent != "graph":
+        p.error("--enrich demande --agent graph")
     if args.prompt_version is None:
-        args.prompt_version = "baseline_v1" if args.agent == "baseline" else GRAPH_PROMPT_VERSION
+        args.prompt_version = ("baseline_v1" if args.agent == "baseline" else
+                               ENRICHED_PROMPT_VERSION if args.enrich else GRAPH_PROMPT_VERSION)
 
     settings = get_settings()
     model = args.model or settings.llm_model
@@ -116,6 +122,7 @@ def main() -> int:
     else:
         slug = model.split("/")[-1].replace(":", "-")
         tag = args.prompt_version + (f"-a{args.max_attempts}" if args.agent == "graph" else "")
+        tag += "-enr" if args.enrich else ""
         name = (f"askdata_{slug}_{tag}_{'-'.join(args.langs)}_n{len(items)}_{started}.jsonl")
         out = rb.RESULTS_DIR / name
         done = set()
@@ -124,7 +131,9 @@ def main() -> int:
           f"{', '.join(args.langs)} | {len(todo)} évaluations -> {out.relative_to(ROOT)}")
 
     conn = connect(data["database"], settings=settings)
+    extra = {"enrich": True} if args.enrich else {}
     agent = make_agent(args.agent, max_attempts=args.max_attempts, conn=conn, settings=settings,
+                       **extra,
                        model=model, prompt_version=args.prompt_version,
                        row_limit=args.row_limit)
     gold_cache: dict[str, object] = {}
@@ -163,7 +172,7 @@ def main() -> int:
     summary_path.write_text(json.dumps({
         "model": model, "agent": args.agent, "prompt_version": args.prompt_version,
         "max_attempts": args.max_attempts if args.agent == "graph" else 1,
-        "langs": args.langs, "predictions": out.name, "overall": overall,
+        "enrich": args.enrich, "langs": args.langs, "predictions": out.name, "overall": overall,
         "per_lang": per_lang}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Résumé : {summary_path.relative_to(ROOT)}")
 
@@ -182,7 +191,8 @@ def main() -> int:
             mlflow.set_tags({"dataset": "askdata-multilingue-v1", "git_commit": rb.git_commit()})
             mlflow.log_params({"model": model, "agent": args.agent,
                                "prompt_version": args.prompt_version,
-                               "max_attempts": args.max_attempts, "langs": ",".join(args.langs),
+                               "max_attempts": args.max_attempts, "enrich": args.enrich,
+                               "langs": ",".join(args.langs),
                                "limit": args.limit})
             mlflow.log_metrics({f"{lg}_{k}": float(v) for lg, m in per_lang.items()
                                 for k, v in m.items() if v is not None})

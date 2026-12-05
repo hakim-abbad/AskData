@@ -18,6 +18,7 @@ Usage :
   uv run python eval/run_bird.py --resume eval/results/<fichier>.jsonl   # reprendre un run
   uv run python eval/run_bird.py --agent graph --max-attempts 1   # prompt v2 sans correction
   uv run python eval/run_bird.py --agent graph --max-attempts 3   # agent v2 avec correction
+  uv run python eval/run_bird.py --agent graph --enrich           # + schéma enrichi (v3)
 """
 
 from __future__ import annotations
@@ -38,13 +39,14 @@ from typing import Any
 
 from askdata.agent.baseline import PROMPT_VERSION, BaselineAgent
 from askdata.agent.factory import AGENTS, make_agent
+from askdata.agent.graph import ENRICHED_PROMPT_VERSION, REPAIR_PROMPT_VERSION
 from askdata.agent.graph import PROMPT_VERSION as GRAPH_PROMPT_VERSION
-from askdata.agent.graph import REPAIR_PROMPT_VERSION
 from askdata.agent.prompts import load_prompt
 from askdata.config import ROOT, get_settings
 from askdata.db import connect, execute_query
 
 QUESTIONS = ROOT / "data" / "raw" / "bird" / "minidev" / "MINIDEV" / "mini_dev_postgresql.json"
+DESCRIPTIONS = QUESTIONS.parent / "dev_databases"  # <db_id>/database_description/*.csv
 RESULTS_DIR = ROOT / "eval" / "results"
 DIFFICULTIES = ("simple", "moderate", "challenging")
 EXPERIMENT = "askdata-bird-minidev"
@@ -206,16 +208,19 @@ def log_mlflow(args, settings, metrics: dict, out: Path, summary_path: Path,
     if mlflow.get_experiment_by_name(EXPERIMENT) is None:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(ROOT / "mlruns").as_uri())
     mlflow.set_experiment(EXPERIMENT)
-    label = "baseline" if args.agent == "baseline" else f"graph-a{args.max_attempts}"
+    label = ("baseline" if args.agent == "baseline" else
+             f"graph-a{args.max_attempts}" + ("-enr" if args.enrich else ""))
     n = int(metrics["n_questions"])
     run_name = f"{label}-{model.split('/')[-1]}-{args.prompt_version}-n{n}"
-    phase = "1-baseline" if args.agent == "baseline" else "2b-auto-correction"
+    phase = ("1-baseline" if args.agent == "baseline" else
+             "2c-schema-enrichi" if args.enrich else "2b-auto-correction")
     with mlflow.start_run(run_name=run_name):
         mlflow.set_tags({"phase": phase, "dataset": "bird-minidev-postgresql",
                          "git_commit": git_commit(), "started_at": started})
         mlflow.log_params({
             "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
             "max_attempts": args.max_attempts if args.agent == "graph" else 1,
+            "enrich": args.enrich,
             "use_evidence": not args.no_evidence, "schema": "full schema of db_id",
             "limit": args.limit, "db_ids": ",".join(args.db_ids or []) or "all",
             "row_limit": args.row_limit, "statement_timeout_s": settings.statement_timeout_s,
@@ -245,7 +250,9 @@ def main() -> int:
     p.add_argument("--max-attempts", type=int, default=3,
                    help="agent graph : générations maximales (1 = pas de correction)")
     p.add_argument("--prompt-version", default=None,
-                   help="défaut : baseline_v1 (baseline) ou agent_v2 (graph)")
+                   help="défaut : baseline_v1 (baseline), agent_v2 (graph), agent_v3 (--enrich)")
+    p.add_argument("--enrich", action="store_true",
+                   help="agent graph : descriptions BIRD + valeurs réelles des colonnes")
     p.add_argument("--no-evidence", action="store_true", help="ne pas fournir le champ evidence")
     p.add_argument("--row-limit", type=int, default=100_000,
                    help="lignes max lues par requête (prédite et gold)")
@@ -253,8 +260,11 @@ def main() -> int:
     p.add_argument("--no-mlflow", action="store_true")
     args = p.parse_args()
 
+    if args.enrich and args.agent != "graph":
+        p.error("--enrich demande --agent graph")
     if args.prompt_version is None:
-        args.prompt_version = PROMPT_VERSION if args.agent == "baseline" else GRAPH_PROMPT_VERSION
+        args.prompt_version = (PROMPT_VERSION if args.agent == "baseline" else
+                               ENRICHED_PROMPT_VERSION if args.enrich else GRAPH_PROMPT_VERSION)
     settings = get_settings()
     model = args.model or settings.llm_model
     items = json.loads(QUESTIONS.read_text(encoding="utf-8"))
@@ -273,7 +283,7 @@ def main() -> int:
         slug = model.split("/")[-1].replace(":", "-")
         tag = args.prompt_version
         if args.agent == "graph":
-            tag += f"-a{args.max_attempts}"
+            tag += f"-a{args.max_attempts}" + ("-enr" if args.enrich else "")
         name = f"bird_minidev_{slug}_{tag}_n{len(items)}_{started}.jsonl"
         out = RESULTS_DIR / name
         done = set()
@@ -296,8 +306,11 @@ def main() -> int:
                 db = it["db_id"]
                 if db not in agents:
                     conns[db] = connect(settings.bird_db, search_path=db, settings=settings)
+                    extra = ({"enrich": True,
+                              "descriptions_dir": DESCRIPTIONS / db / "database_description"}
+                             if args.enrich else {})
                     agents[db] = make_agent(args.agent, max_attempts=args.max_attempts,
-                                            schemas=[db], qualify=False, conn=conns[db],
+                                            schemas=[db], qualify=False, conn=conns[db], **extra,
                                             settings=settings, model=model,
                                             prompt_version=args.prompt_version,
                                             row_limit=args.row_limit)
@@ -336,7 +349,8 @@ def main() -> int:
     summary_path.write_text(json.dumps({
         "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
         "max_attempts": args.max_attempts if args.agent == "graph" else 1,
-        "use_evidence": not args.no_evidence, "predictions": out.name, "metrics": metrics,
+        "enrich": args.enrich, "use_evidence": not args.no_evidence, "predictions": out.name,
+        "metrics": metrics,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Prédictions : {out.relative_to(ROOT)}\nRésumé      : {summary_path.relative_to(ROOT)}")
     if not args.no_mlflow:

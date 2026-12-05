@@ -78,3 +78,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : 4 questions au résultat toujours nul remplacées ; 3 questions avec ex aequo reformulées ; colonne `group` non guillemetée dans le schéma (corrigé).
 - Résultats / chiffres : 150 questions (47 simples, 65 moyennes, 38 difficiles ; 12 domaines) ; 150/150 requêtes valides et exécutables ; scores par langue à mesurer.
 - Captures à faire : ch4_jeu_multilingue_exemple ; ch4_check_eval_set ; ch6_scores_par_langue.
+
+## [2026-12-05] Phase 2c — Schéma enrichi (descriptions et valeurs des colonnes)
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch5.2, Ch6
+- Documentation : documentation/05_schema-enrichi.md
+- Réalisé : `db/enrichment.py` (commentaires PostgreSQL utiles, descriptions BIRD, valeurs réelles) ; `render_schema(annotate=True)` ; prompt `agent_v3` ; option `--enrich` (CLI, run_bird, run_askdata) ; Streamlit sur schéma enrichi ; 3 tests.
+- Décisions et justification : filtres de pertinence (codages, formules ; catégories ≤ 10 valeurs ; exemples seulement pour les colonnes « nom ») pour tenir dans 16 384 tokens ; échantillon de 50 000 lignes ; prompt v3 séparé pour garder v2 reproductible.
+- Problèmes rencontrés et solutions : prompt × 2,6 au premier essai (filtres → +45 %) ; CSV BIRD avec BOM et encodages variables.
+- Résultats / chiffres : AdventureWorks 32 commentaires gardés / 359, 65 colonnes avec valeurs, 0,49 s, 26 308 caractères (18 138 sans) ; BIRD 610 / 799 colonnes décrites ; 60 tests OK hors base ; scores à mesurer.
+- Captures à faire : ch5_prompt_enrichi.

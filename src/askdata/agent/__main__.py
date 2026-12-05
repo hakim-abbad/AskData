@@ -6,6 +6,7 @@ Options :
   --max-rows N    nombre de lignes affichées (défaut 20)
   --agent NOM     baseline (phase 1) ou graph (agent v2 avec auto-correction, défaut)
   --max-attempts  générations maximales de l'agent graph (défaut 3)
+  --enrich        agent graph : schéma enrichi (descriptions, valeurs) + prompt agent_v3
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import json
 import sys
 
 from askdata.agent.factory import AGENTS, DEFAULT_AGENT, make_agent
-from askdata.agent.graph import DEFAULT_MAX_ATTEMPTS
+from askdata.agent.graph import DEFAULT_MAX_ATTEMPTS, ENRICHED_PROMPT_VERSION
 
 
 def _fmt(v) -> str:
@@ -49,9 +50,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-rows", type=int, default=20)
     p.add_argument("--agent", choices=AGENTS, default=DEFAULT_AGENT)
     p.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS)
+    p.add_argument("--enrich", action="store_true")
     args = p.parse_args(argv)
 
-    with make_agent(args.agent, max_attempts=args.max_attempts) as agent:
+    extra = {"enrich": True, "prompt_version": ENRICHED_PROMPT_VERSION} if args.enrich else {}
+    with make_agent(args.agent, max_attempts=args.max_attempts, **extra) as agent:
         if args.show_prompt:
             for m in agent.build_messages(args.question):
                 print(f"===== {m['role']} =====\n{m['content']}\n")

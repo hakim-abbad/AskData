@@ -39,6 +39,9 @@ class Column(BaseModel):
     name: str
     type: str
     nullable: bool = True
+    description: str | None = None      # rempli par askdata.db.enrichment (optionnel)
+    examples: list[str] = Field(default_factory=list)  # valeurs réellement stockées
+    examples_complete: bool = False     # True = toutes les valeurs distinctes sont listées
 
 
 class ForeignKey(BaseModel):
@@ -156,7 +159,18 @@ def short_type(pg_type: str) -> str:
     return pg_type
 
 
-def render_schema(schema: DatabaseSchema, qualify: bool = True) -> str:
+def _annotation(c: Column) -> str | None:
+    """« -- col: description ; values: 'a', 'b' » pour une colonne enrichie, sinon None."""
+    parts = []
+    if c.description:
+        parts.append(c.description)
+    if c.examples:
+        vals = ", ".join("'" + v.replace("'", "''") + "'" for v in c.examples)
+        parts.append(("values: " if c.examples_complete else "e.g. ") + vals)
+    return f"  -- {quote_ident(c.name)}: " + " ; ".join(parts) if parts else None
+
+
+def render_schema(schema: DatabaseSchema, qualify: bool = True, annotate: bool = False) -> str:
     """Rend le schéma en texte compact, une table par bloc :
 
         sales.customer (customerid integer PK, personid integer, territoryid integer)
@@ -165,6 +179,8 @@ def render_schema(schema: DatabaseSchema, qualify: bool = True) -> str:
     Args:
         qualify: préfixer les tables par leur schéma (True pour adventureworks qui a
             plusieurs schémas ; False pour BIRD où search_path pointe sur la base).
+        annotate: ajouter une ligne « -- colonne: description ; valeurs » pour chaque
+            colonne enrichie (voir askdata.db.enrichment).
     """
 
     def tname(s: str, n: str) -> str:
@@ -185,5 +201,7 @@ def render_schema(schema: DatabaseSchema, qualify: bool = True) -> str:
             src = ", ".join(quote_ident(c) for c in fk.columns)
             dst = ", ".join(quote_ident(c) for c in fk.ref_columns)
             lines.append(f"  FK: {src} -> {tname(fk.ref_schema, fk.ref_table)}({dst})")
+        if annotate:
+            lines += [a for c in t.columns if (a := _annotation(c))]
         blocks.append("\n".join(lines))
     return "\n".join(blocks)

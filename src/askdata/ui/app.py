@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from askdata.agent.factory import make_agent
-from askdata.agent.graph import GraphAgent
+from askdata.agent.graph import ENRICHED_PROMPT_VERSION, GraphAgent
 from askdata.config import get_settings
 
 STATUS_MESSAGES = {
@@ -32,7 +32,9 @@ st.set_page_config(page_title="AskData", page_icon="🗄️", layout="wide")
 
 @st.cache_resource(show_spinner="Connexion à la base et lecture du schéma...")
 def get_agent() -> GraphAgent:
-    return make_agent("graph")
+    # Schéma enrichi (descriptions + valeurs réelles) : aide le modèle à choisir les bonnes
+    # colonnes et les bonnes valeurs de filtre (documentation/05)
+    return make_agent("graph", enrich=True, prompt_version=ENRICHED_PROMPT_VERSION)
 
 
 settings = get_settings()

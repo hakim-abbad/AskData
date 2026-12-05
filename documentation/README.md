@@ -11,6 +11,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 02 | [02_analyse-erreurs.md](02_analyse-erreurs.md) | Analyse des 286 erreurs de la baseline : 94 échecs techniques classés par cause (47 colonnes inexistantes), 192 erreurs de sens classées par forme du résultat, 30 cas annotés à la main (jointures, indice ignoré, colonnes en trop), plafond +3 points en ne renvoyant que les colonnes demandées, et ordre justifié des améliorations de la phase 2. |
 | 03 | [03_agent-v2-auto-correction.md](03_agent-v2-auto-correction.md) | Agent v2 orchestré par LangGraph : prompt v2 (règles issues de l'analyse d'erreurs), boucle d'auto-correction jusqu'à 3 générations avec pistes de correction (colonnes proches, équivalents PostgreSQL), options --agent / --max-attempts pour l'ablation, interface et CLI mises à jour. |
 | 04 | [04_jeu-evaluation-multilingue.md](04_jeu-evaluation-multilingue.md) | Jeu d'évaluation propre au projet : 150 questions métier sur AdventureWorks en 4 versions parallèles (français, anglais, darija arabe, darija latin) avec une requête de référence commune vérifiée par exécution ; scripts de vérification et d'évaluation par langue. |
+| 05 | [05_schema-enrichi.md](05_schema-enrichi.md) | Schéma enrichi : descriptions utiles des colonnes (commentaires PostgreSQL, fichiers de BIRD) et valeurs réellement stockées (catégories complètes, exemples de noms), filtrées pour garder le prompt court ; prompt v3, option --enrich. |
 
 ## Vue d'ensemble du projet
 
@@ -36,6 +37,7 @@ flowchart LR
 | 02 Analyse d'erreurs | terminée | `eval/analyze_errors.py`, résumé `*.errors.json`, échantillon annoté ; priorités de la phase 2 fixées. |
 | 03 Agent v2 (auto-correction) | code terminé, évaluation à lancer | `GraphAgent` (LangGraph), `error_hints.py`, prompts `agent_v2` / `repair_v1`, 15 tests ; scores BIRD à mesurer. |
 | 04 Jeu multilingue | jeu terminé, évaluation à lancer | `data/eval/askdata_multilingue_v1.json` (150 × 4), `eval/check_eval_set.py`, `eval/run_askdata.py` ; relecture de la darija par le binôme. |
+| 05 Schéma enrichi | code terminé, évaluation à lancer | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. |
 | RAG schéma, exemples dynamiques, auto-correction, langue/clarification, API, jeu multilingue, fine-tuning | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : à construire dans `data/eval/`.

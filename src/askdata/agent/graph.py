@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, TypedDict
 
 import psycopg
@@ -33,12 +34,14 @@ from askdata.agent.prompts import load_prompt
 from askdata.agent.sql_extract import extract_sql
 from askdata.config import Settings, get_settings
 from askdata.db import connect, execute_query, extract_schema, render_schema
+from askdata.db.enrichment import enrich_schema
 from askdata.db.executor import ExecutionResult
 from askdata.db.schema import DatabaseSchema
 from askdata.tools.error_hints import repair_hints
 from askdata.tools.sql_validator import validate_sql
 
 PROMPT_VERSION = "agent_v2"
+ENRICHED_PROMPT_VERSION = "agent_v3"  # v2 + explication des lignes « -- colonne: ... »
 REPAIR_PROMPT_VERSION = "repair_v1"
 DEFAULT_MAX_ATTEMPTS = 3
 
@@ -64,6 +67,9 @@ class GraphAgent(BaselineAgent):
     Args:
         max_attempts: nombre maximal de générations (1 = pas de correction).
         schema: schéma déjà extrait (tests) ; sinon extrait depuis la connexion.
+        enrich: ajouter au schéma les descriptions et valeurs réelles des colonnes
+            (askdata.db.enrichment) ; à utiliser avec le prompt agent_v3.
+        descriptions_dir: dossier `database_description` de BIRD (évaluation seulement).
         llm_fn / executor: dépendances injectables (tests sans LLM ni base).
     """
 
@@ -75,7 +81,8 @@ class GraphAgent(BaselineAgent):
                  max_attempts: int = DEFAULT_MAX_ATTEMPTS,
                  schema: DatabaseSchema | None = None,
                  llm_fn: Callable[..., llm.LLMResponse] | None = None,
-                 executor: Callable[..., ExecutionResult] | None = None):
+                 executor: Callable[..., ExecutionResult] | None = None,
+                 enrich: bool = False, descriptions_dir: Path | None = None):
         self.settings = settings or get_settings()
         self.model = model or self.settings.llm_model
         self.row_limit = row_limit or self.settings.row_limit
@@ -91,7 +98,10 @@ class GraphAgent(BaselineAgent):
         else:
             self.conn = conn
             self.schema = schema
-        self.schema_text = render_schema(self.schema, qualify=qualify)
+        self.enrich_stats: dict[str, int] = {}
+        if enrich and self.conn is not None:
+            self.enrich_stats = enrich_schema(self.conn, self.schema, descriptions_dir)
+        self.schema_text = render_schema(self.schema, qualify=qualify, annotate=enrich)
         self.graph = self._build_graph()
 
     # --- Nœuds du graphe -------------------------------------------------------------------
