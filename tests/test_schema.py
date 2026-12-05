@@ -57,6 +57,9 @@ def test_quote_ident_et_types():
     assert quote_ident("name") == "name"
     assert quote_ident("Name") == '"Name"'
     assert quote_ident('a"b') == '"a""b"'
+    assert quote_ident("group") == '"group"'      # mot réservé (sales.salesterritory)
+    assert quote_ident("primary") == '"primary"'
+    assert quote_ident("date") == "date"           # non réservé : pas de guillemets
     assert short_type("character varying(50)") == "varchar(50)"
     assert short_type("timestamp without time zone") == "timestamp"
     assert short_type("numeric(8,2)") == "numeric(8,2)"

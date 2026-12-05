@@ -1,0 +1,1963 @@
+{
+  "name": "AskData multilingue v1",
+  "database": "adventureworks",
+  "languages": [
+    "fr",
+    "en",
+    "darija_ar",
+    "darija_latn"
+  ],
+  "description": "Questions métier parallèles (français, anglais, darija en alphabet arabe et en lettres latines) sur AdventureWorks, avec une requête SQL de référence commune à toutes les langues.",
+  "items": [
+    {
+      "id": "aw001",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont été passées en 2024 ?",
+        "en": "How many orders were placed in 2024?",
+        "darija_ar": "شحال من كوموند تدارت ف 2024؟",
+        "darija_latn": "ch7al mn commande tdart f 2024?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw002",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant total dû de toutes les commandes ?",
+        "en": "What is the total amount due across all orders?",
+        "darija_ar": "شحال هو المجموع ديال الفلوس اللي خاصها تخلص على كاع الكوموندات؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal lflous li khassha tkhlles 3la ga3 lcommandes?"
+      },
+      "sql": "SELECT SUM(totaldue) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw003",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont été passées en ligne ?",
+        "en": "How many orders were placed online?",
+        "darija_ar": "شحال من كوموند تدارت أونلاين؟",
+        "darija_latn": "ch7al mn commande tdart online?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE onlineorderflag",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw004",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant moyen dû par commande ?",
+        "en": "What is the average amount due per order?",
+        "darija_ar": "شحال هو المعدل ديال المبلغ اللي خاصو يتخلص ف كل كوموند؟",
+        "darija_latn": "ch7al howa lmo3addal dyal lmablagh li khasso ytkhlles f kol commande?"
+      },
+      "sql": "SELECT AVG(totaldue) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw005",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quelle est la date de la toute première commande ?",
+        "en": "What is the date of the very first order?",
+        "darija_ar": "إمتى تدارت أول كوموند؟",
+        "darija_latn": "imta tdart awwel commande?"
+      },
+      "sql": "SELECT MIN(orderdate) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw006",
+      "difficulty": "simple",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients différents ont passé au moins une commande ?",
+        "en": "How many distinct customers placed at least one order?",
+        "darija_ar": "شحال من كليان مختالف دار على الأقل كوموند وحدة؟",
+        "darija_latn": "ch7al mn client mekhtalef dar 3la l2a9al commande wa7da?"
+      },
+      "sql": "SELECT COUNT(DISTINCT customerid) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw007",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant total dû par année de commande, trié par année ?",
+        "en": "What is the total amount due per order year, sorted by year?",
+        "darija_ar": "عطيني المجموع ديال المبلغ المستحق على حساب العام ديال الكوموند، مرتب بالعام.",
+        "darija_latn": "3tini lmajmou3 dyal lmablagh lmousta7a9 3la 7sab l3am dyal commande, mrattab b l3am."
+      },
+      "sql": "SELECT EXTRACT(YEAR FROM orderdate) AS annee, SUM(totaldue) AS total FROM sales.salesorderheader GROUP BY EXTRACT(YEAR FROM orderdate) ORDER BY annee",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw008",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes y a-t-il par territoire de vente ? Donne le nom du territoire et le nombre.",
+        "en": "How many orders are there per sales territory? Give the territory name and the count.",
+        "darija_ar": "شحال من كوموند كاينة ف كل منطقة ديال البيع؟ عطيني سمية المنطقة والعدد.",
+        "darija_latn": "ch7al mn commande kayna f kol manti9a dyal lbi3? 3tini smiyt lmanti9a w l3adad."
+      },
+      "sql": "SELECT t.name, COUNT(*) AS nb FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid GROUP BY t.name",
+      "expected_rows": 10
+    },
+    {
+      "id": "aw009",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel territoire de vente a le montant total dû le plus élevé ?",
+        "en": "Which sales territory has the highest total amount due?",
+        "darija_ar": "شمن منطقة ديال البيع عندها أكبر مجموع ديال المبلغ المستحق؟",
+        "darija_latn": "chmen manti9a dyal lbi3 3ndha akbar majmou3 dyal lmablagh lmousta7a9?"
+      },
+      "sql": "SELECT t.name FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid GROUP BY t.name ORDER BY SUM(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw010",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels sont les noms des 5 produits les plus vendus en quantité ?",
+        "en": "What are the names of the 5 best-selling products by quantity?",
+        "darija_ar": "شنو هما السميات ديال 5 ديال المنتوجات اللي تباعو بزاف من ناحية الكمية؟",
+        "darija_latn": "chnou homa smiyat dyal 5 dyal lmontojat li tba3o bzzaf mn na7iyat lkamiya?"
+      },
+      "sql": "SELECT p.name FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid GROUP BY p.productid, p.name ORDER BY SUM(d.orderqty) DESC LIMIT 5",
+      "expected_rows": 5
+    },
+    {
+      "id": "aw011",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel produit a généré le plus de revenus (quantité multipliée par le prix unitaire) ?",
+        "en": "Which product generated the most revenue (quantity times unit price)?",
+        "darija_ar": "شمن منتوج جاب أكثر مدخول (الكمية ضرب الثمن ديال الوحدة)؟",
+        "darija_latn": "chmen montoj jab ktar madkhoul (lkamiya darb taman dyal lwa7da)?"
+      },
+      "sql": "SELECT p.name FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid GROUP BY p.productid, p.name ORDER BY SUM(d.orderqty * d.unitprice) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw012",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont été payées par carte de crédit ?",
+        "en": "How many orders were paid with a credit card?",
+        "darija_ar": "شحال من كوموند تخلصات بالكارطة البنكية؟",
+        "darija_latn": "ch7al mn commande tkhllsat b lcarta lbankiya?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE creditcardid IS NOT NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw013",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes y a-t-il par mode de livraison ? Donne le nom du mode et le nombre.",
+        "en": "How many orders are there per shipping method? Give the method name and the count.",
+        "darija_ar": "شحال من كوموند كاينة على حساب الطريقة ديال التوصيل؟ عطيني سمية الطريقة والعدد.",
+        "darija_latn": "ch7al mn commande kayna 3la 7sab tari9a dyal tawsil? 3tini smiyt tari9a w l3adad."
+      },
+      "sql": "SELECT s.name, COUNT(*) AS nb FROM sales.salesorderheader h JOIN purchasing.shipmethod s ON h.shipmethodid = s.shipmethodid GROUP BY s.name",
+      "expected_rows": 2
+    },
+    {
+      "id": "aw014",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont été passées dans le territoire France ?",
+        "en": "How many orders were placed in the France territory?",
+        "darija_ar": "شحال من كوموند تدارت ف المنطقة ديال فرنسا؟",
+        "darija_latn": "ch7al mn commande tdart f lmanti9a dyal França?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid WHERE t.name = 'France'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw015",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant total des frais de port en 2023 ?",
+        "en": "What is the total freight cost in 2023?",
+        "darija_ar": "شحال هو المجموع ديال مصاريف الشحن ف 2023؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal masarif cha7n f 2023?"
+      },
+      "sql": "SELECT SUM(freight) FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2023",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw016",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont été passées chaque mois de 2024 ? Donne le numéro du mois et le nombre, trié par mois.",
+        "en": "How many orders were placed each month of 2024? Give the month number and the count, sorted by month.",
+        "darija_ar": "شحال من كوموند تدارت ف كل شهر ديال 2024؟ عطيني الرقم ديال الشهر والعدد، مرتبين بالشهر.",
+        "darija_latn": "ch7al mn commande tdart f kol chhar dyal 2024? 3tini raqm dyal chhar w l3adad, mrattbin b chhar."
+      },
+      "sql": "SELECT EXTRACT(MONTH FROM orderdate) AS mois, COUNT(*) AS nb FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024 GROUP BY EXTRACT(MONTH FROM orderdate) ORDER BY mois",
+      "expected_rows": 12
+    },
+    {
+      "id": "aw017",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel mois de 2024 a le montant total dû le plus élevé ? Donne le numéro du mois.",
+        "en": "Which month of 2024 has the highest total amount due? Give the month number.",
+        "darija_ar": "شمن شهر ف 2024 فيه أكبر مجموع ديال المبلغ المستحق؟ عطيني الرقم ديال الشهر.",
+        "darija_latn": "chmen chhar f 2024 fih akbar majmou3 dyal lmablagh lmousta7a9? 3tini raqm dyal chhar."
+      },
+      "sql": "SELECT EXTRACT(MONTH FROM orderdate) AS mois FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024 GROUP BY EXTRACT(MONTH FROM orderdate) ORDER BY SUM(totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw018",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel commercial a réalisé le plus gros montant total de ventes ? Donne son prénom et son nom.",
+        "en": "Which salesperson achieved the largest total sales amount? Give their first and last name.",
+        "darija_ar": "شكون هو البياع اللي دار أكبر مجموع ديال المبيعات؟ عطيني السمية والكنية ديالو.",
+        "darija_latn": "chkoun howa lbiya3 li dar akbar majmou3 dyal lmabi3at? 3tini smiya w lkniya dyalo."
+      },
+      "sql": "SELECT p.firstname, p.lastname FROM sales.salesorderheader h JOIN person.person p ON h.salespersonid = p.businessentityid GROUP BY p.businessentityid, p.firstname, p.lastname ORDER BY SUM(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw019",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes chaque commercial a-t-il traitées ? Donne le prénom, le nom et le nombre de commandes.",
+        "en": "How many orders did each salesperson handle? Give the first name, last name and number of orders.",
+        "darija_ar": "شحال من كوموند تكلف بيها كل بياع؟ عطيني السمية، الكنية وعدد الكوموندات.",
+        "darija_latn": "ch7al mn commande tkllef biha kol biya3? 3tini smiya, lkniya w 3adad lcommandes."
+      },
+      "sql": "SELECT p.firstname, p.lastname, COUNT(*) AS nb FROM sales.salesorderheader h JOIN person.person p ON h.salespersonid = p.businessentityid GROUP BY p.businessentityid, p.firstname, p.lastname",
+      "expected_rows": 17
+    },
+    {
+      "id": "aw020",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes n'ont aucun commercial associé ?",
+        "en": "How many orders have no salesperson assigned?",
+        "darija_ar": "شحال من كوموند ما عندها حتى بياع؟",
+        "darija_latn": "ch7al mn commande ma 3ndha 7tta biya3?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE salespersonid IS NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw021",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant moyen dû des commandes en ligne et des commandes hors ligne ?",
+        "en": "What is the average amount due for online orders and for offline orders?",
+        "darija_ar": "شحال هو المعدل ديال المبلغ المستحق ديال الكوموندات أونلاين وديال اللي ماشي أونلاين؟",
+        "darija_latn": "ch7al howa lmo3addal dyal lmablagh lmousta7a9 dyal lcommandes online w dyal li machi online?"
+      },
+      "sql": "SELECT onlineorderflag, AVG(totaldue) AS moyenne FROM sales.salesorderheader GROUP BY onlineorderflag",
+      "expected_rows": 2
+    },
+    {
+      "id": "aw022",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Quels sont les identifiants des 3 clients qui ont dépensé le plus au total ?",
+        "en": "What are the IDs of the 3 customers who spent the most in total?",
+        "darija_ar": "شنو هما الأرقام ديال 3 ديال الكليان اللي صرفو أكثر ف المجموع؟",
+        "darija_latn": "chnou homa l2ar9am dyal 3 dyal lclients li sarfo ktar f lmajmou3?"
+      },
+      "sql": "SELECT customerid FROM sales.salesorderheader GROUP BY customerid ORDER BY SUM(totaldue) DESC LIMIT 3",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw023",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel pourcentage des commandes a été passé en ligne ?",
+        "en": "What percentage of orders were placed online?",
+        "darija_ar": "شحال ف المية من الكوموندات تدارت أونلاين؟",
+        "darija_latn": "ch7al f lmiya mn lcommandes tdart online?"
+      },
+      "sql": "SELECT CAST(COUNT(*) FILTER (WHERE onlineorderflag) AS REAL) * 100 / COUNT(*) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw024",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de lignes de commande comportent une remise ?",
+        "en": "How many order lines include a discount?",
+        "darija_ar": "شحال من سطر ف الكوموندات فيه تخفيض؟",
+        "darija_latn": "ch7al mn ster f lcommandes fih takhfid?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderdetail WHERE unitpricediscount > 0",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw025",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel est le chiffre d'affaires (quantité multipliée par le prix unitaire) par catégorie de produit ? Donne le nom de la catégorie et le montant.",
+        "en": "What is the revenue (quantity times unit price) per product category? Give the category name and the amount.",
+        "darija_ar": "شحال هو رقم المعاملات (الكمية ضرب الثمن ديال الوحدة) ف كل كاتيݣوري ديال المنتوجات؟ عطيني سمية الكاتيݣوري والمبلغ.",
+        "darija_latn": "ch7al howa raqm lmo3amalat (lkamiya darb taman dyal lwa7da) f kol catégorie dyal lmontojat? 3tini smiyt lcatégorie w lmablagh."
+      },
+      "sql": "SELECT c.name, SUM(d.orderqty * d.unitprice) AS ca FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid GROUP BY c.name",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw026",
+      "difficulty": "moderate",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de commandes ont été passées par des magasins (clients professionnels) ?",
+        "en": "How many orders were placed by stores (business customers)?",
+        "darija_ar": "شحال من كوموند داروها الحوانت (الكليان ديال الشركات)؟",
+        "darija_latn": "ch7al mn commande darouha l7wanet (lclients dyal charikat)?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader h JOIN sales.customer c ON h.customerid = c.customerid WHERE c.storeid IS NOT NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw027",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quels territoires ont un montant total dû supérieur à 5 millions en 2024 ? Donne leur nom.",
+        "en": "Which territories have a total amount due above 5 million in 2024? Give their names.",
+        "darija_ar": "شمن مناطق عندها مجموع ديال المبلغ المستحق كثر من 5 مليون ف 2024؟ عطيني السميات ديالهم.",
+        "darija_latn": "chmen mana9i9 3ndhom majmou3 dyal lmablagh lmousta7a9 ktar mn 5 million f 2024? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT t.name FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid WHERE EXTRACT(YEAR FROM h.orderdate) = 2024 GROUP BY t.name HAVING SUM(h.totaldue) > 5000000",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw028",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont eu pour raison d'achat une promotion ?",
+        "en": "How many orders had a promotion as a purchase reason?",
+        "darija_ar": "شحال من كوموند كان السبب ديالها هو بروموسيون؟",
+        "darija_latn": "ch7al mn commande kan sabab dyalha howa promotion?"
+      },
+      "sql": "SELECT COUNT(DISTINCT r.salesorderid) FROM sales.salesorderheadersalesreason r JOIN sales.salesreason s ON r.salesreasonid = s.salesreasonid WHERE s.name = 'On Promotion'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw029",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quelle commande a le montant dû le plus élevé ? Donne son numéro.",
+        "en": "Which order has the highest amount due? Give its number.",
+        "darija_ar": "شمن كوموند فيها أكبر مبلغ مستحق؟ عطيني الرقم ديالها.",
+        "darija_latn": "chmen commande fiha akbar mablagh mousta7a9? 3tini raqm dyalha."
+      },
+      "sql": "SELECT salesorderid FROM sales.salesorderheader ORDER BY totaldue DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw030",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "De combien le nombre de commandes a-t-il augmenté entre 2023 et 2024 ?",
+        "en": "By how much did the number of orders increase between 2023 and 2024?",
+        "darija_ar": "بشحال زاد العدد ديال الكوموندات ما بين 2023 و 2024؟",
+        "darija_latn": "b ch7al zad l3adad dyal lcommandes ma bin 2023 w 2024?"
+      },
+      "sql": "SELECT COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM orderdate) = 2024) - COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM orderdate) = 2023) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw031",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits y a-t-il dans le catalogue ?",
+        "en": "How many products are there in the catalog?",
+        "darija_ar": "شحال من منتوج كاين ف الكاطالوݣ؟",
+        "darija_latn": "ch7al mn montoj kayn f lcatalogue?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw032",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel est le prix catalogue le plus élevé ?",
+        "en": "What is the highest list price?",
+        "darija_ar": "شحال هو أغلى ثمن ف الكاطالوݣ؟",
+        "darija_latn": "ch7al howa aghla taman f lcatalogue?"
+      },
+      "sql": "SELECT MAX(listprice) FROM production.product",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw033",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels produits ont le prix catalogue le plus élevé ? Donne leurs noms.",
+        "en": "Which products have the highest list price? Give their names.",
+        "darija_ar": "شمن منتوجات عندهم أغلى ثمن ف الكاطالوݣ؟ عطيني السميات ديالهم.",
+        "darija_latn": "chmen montojat 3ndhom aghla taman f lcatalogue? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT name FROM production.product WHERE listprice = (SELECT MAX(listprice) FROM production.product)",
+      "expected_rows": 5
+    },
+    {
+      "id": "aw034",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits sont de couleur noire ?",
+        "en": "How many products are black?",
+        "darija_ar": "شحال من منتوج لونو كحل؟",
+        "darija_latn": "ch7al mn montoj lono k7el?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product WHERE color = 'Black'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw035",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits ont un prix catalogue égal à zéro ?",
+        "en": "How many products have a list price of zero?",
+        "darija_ar": "شحال من منتوج الثمن ديالو ف الكاطالوݣ هو صفر؟",
+        "darija_latn": "ch7al mn montoj taman dyalo f lcatalogue howa sifr?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product WHERE listprice = 0",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw036",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits y a-t-il par couleur ? Ignore les produits sans couleur.",
+        "en": "How many products are there per color? Ignore products with no color.",
+        "darija_ar": "شحال من منتوج كاين ف كل لون؟ ما تحسبش المنتوجات اللي ما عندهمش لون.",
+        "darija_latn": "ch7al mn montoj kayn f kol lon? ma t7sebch lmontojat li ma 3ndhomch lon."
+      },
+      "sql": "SELECT color, COUNT(*) AS nb FROM production.product WHERE color IS NOT NULL GROUP BY color",
+      "expected_rows": 9
+    },
+    {
+      "id": "aw037",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits y a-t-il dans chaque catégorie ? Donne le nom de la catégorie et le nombre.",
+        "en": "How many products are in each category? Give the category name and the count.",
+        "darija_ar": "شحال من منتوج كاين ف كل كاتيݣوري؟ عطيني سمية الكاتيݣوري والعدد.",
+        "darija_latn": "ch7al mn montoj kayn f kol catégorie? 3tini smiyt lcatégorie w l3adad."
+      },
+      "sql": "SELECT c.name, COUNT(*) AS nb FROM production.product p JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid GROUP BY c.name",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw038",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quelle sous-catégorie contient le plus de produits ? Donne son nom.",
+        "en": "Which subcategory contains the most products? Give its name.",
+        "darija_ar": "شمن سو-كاتيݣوري فيها أكثر عدد ديال المنتوجات؟ عطيني السمية ديالها.",
+        "darija_latn": "chmen sous-catégorie fiha ktar 3adad dyal lmontojat? 3tini smiya dyalha."
+      },
+      "sql": "SELECT s.name FROM production.product p JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid GROUP BY s.name ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw039",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de sous-catégories de produits existe-t-il ?",
+        "en": "How many product subcategories are there?",
+        "darija_ar": "شحال من سو-كاتيݣوري ديال المنتوجات كاينة؟",
+        "darija_latn": "ch7al mn sous-catégorie dyal lmontojat kayna?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.productsubcategory",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw040",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel est le prix catalogue moyen des vélos (catégorie Bikes) ?",
+        "en": "What is the average list price of bikes (Bikes category)?",
+        "darija_ar": "شحال هو المعدل ديال الثمن ديال البيكالات (الكاتيݣوري Bikes)؟",
+        "darija_latn": "ch7al howa lmo3addal dyal taman dyal lbikalat (lcatégorie Bikes)?"
+      },
+      "sql": "SELECT AVG(p.listprice) FROM production.product p JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid WHERE c.name = 'Bikes'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw041",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits sont fabriqués en interne ?",
+        "en": "How many products are manufactured in-house?",
+        "darija_ar": "شحال من منتوج كيتصاوب هنا ف الشركة؟",
+        "darija_latn": "ch7al mn montoj kaytsawb hna f charika?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product WHERE makeflag",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw042",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits ne sont plus en vente (date de fin de vente renseignée) ?",
+        "en": "How many products are no longer sold (sell end date set)?",
+        "darija_ar": "شحال من منتوج ما بقاش كيتباع (عندو تاريخ ديال نهاية البيع)؟",
+        "darija_latn": "ch7al mn montoj ma b9ach kaytba3 (3ndo tarikh dyal nihayat lbi3)?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product WHERE sellenddate IS NOT NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw043",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quelle est la marge moyenne (prix catalogue moins coût standard) des produits vendus plus de 0 ?",
+        "en": "What is the average margin (list price minus standard cost) of products with a list price above 0?",
+        "darija_ar": "شحال هو المعدل ديال الربح (الثمن ناقص التكلفة) ديال المنتوجات اللي الثمن ديالهم كثر من 0؟",
+        "darija_latn": "ch7al howa lmo3addal dyal rbe7 (taman na9es taklifa) dyal lmontojat li taman dyalhom ktar mn 0?"
+      },
+      "sql": "SELECT AVG(listprice - standardcost) FROM production.product WHERE listprice > 0",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw044",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien d'avis clients ont été déposés sur les produits ?",
+        "en": "How many customer reviews were posted on products?",
+        "darija_ar": "شحال من تقييم دارو الكليان على المنتوجات؟",
+        "darija_latn": "ch7al mn ta9yim daro lclients 3la lmontojat?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.productreview",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw045",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quelle est la note moyenne des avis par produit ? Donne le nom du produit et la note moyenne.",
+        "en": "What is the average review rating per product? Give the product name and the average rating.",
+        "darija_ar": "شحال هو المعدل ديال النقطة ديال التقييمات ف كل منتوج؟ عطيني سمية المنتوج والمعدل.",
+        "darija_latn": "ch7al howa lmo3addal dyal nno9ta dyal ta9yimat f kol montoj? 3tini smiyt lmontoj w lmo3addal."
+      },
+      "sql": "SELECT p.name, AVG(r.rating) AS note FROM production.productreview r JOIN production.product p ON r.productid = p.productid GROUP BY p.productid, p.name",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw046",
+      "difficulty": "moderate",
+      "domain": "stock",
+      "question": {
+        "fr": "Quelle est la quantité totale en stock par emplacement ? Donne le nom de l'emplacement et la quantité.",
+        "en": "What is the total quantity in stock per location? Give the location name and the quantity.",
+        "darija_ar": "شحال هي الكمية الكاملة ف الستوك ف كل بلاصة؟ عطيني سمية البلاصة والكمية.",
+        "darija_latn": "ch7al hiya lkamiya lkamla f stock f kol blassa? 3tini smiyt lblassa w lkamiya."
+      },
+      "sql": "SELECT l.name, SUM(i.quantity) AS quantite FROM production.productinventory i JOIN production.location l ON i.locationid = l.locationid GROUP BY l.name",
+      "expected_rows": 14
+    },
+    {
+      "id": "aw047",
+      "difficulty": "moderate",
+      "domain": "stock",
+      "question": {
+        "fr": "Quel emplacement contient la plus grande quantité de stock ?",
+        "en": "Which location holds the largest quantity of stock?",
+        "darija_ar": "شمن بلاصة فيها أكبر كمية ديال الستوك؟",
+        "darija_latn": "chmen blassa fiha akbar kamiya dyal stock?"
+      },
+      "sql": "SELECT l.name FROM production.productinventory i JOIN production.location l ON i.locationid = l.locationid GROUP BY l.name ORDER BY SUM(i.quantity) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw048",
+      "difficulty": "challenging",
+      "domain": "stock",
+      "question": {
+        "fr": "Quels produits ont une quantité totale en stock inférieure à leur point de réapprovisionnement ? Donne leurs noms.",
+        "en": "Which products have a total stock quantity below their reorder point? Give their names.",
+        "darija_ar": "شمن منتوجات الكمية ديالهم ف الستوك قل من النقطة ديال إعادة الطلب؟ عطيني السميات ديالهم.",
+        "darija_latn": "chmen montojat lkamiya dyalhom f stock 9al mn nno9ta dyal i3adat talab? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT p.name FROM production.product p JOIN production.productinventory i ON p.productid = i.productid GROUP BY p.productid, p.name, p.reorderpoint HAVING SUM(i.quantity) < p.reorderpoint",
+      "expected_rows": 7
+    },
+    {
+      "id": "aw049",
+      "difficulty": "simple",
+      "domain": "fabrication",
+      "question": {
+        "fr": "Combien d'ordres de fabrication ont été créés ?",
+        "en": "How many work orders were created?",
+        "darija_ar": "شحال من أمر ديال التصنيع تدار؟",
+        "darija_latn": "ch7al mn amr dyal tasni3 tdar?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.workorder",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw050",
+      "difficulty": "simple",
+      "domain": "fabrication",
+      "question": {
+        "fr": "Quelle est la quantité totale mise au rebut dans les ordres de fabrication ?",
+        "en": "What is the total scrapped quantity across work orders?",
+        "darija_ar": "شحال هي الكمية الكاملة اللي تلاحت ف أوامر التصنيع؟",
+        "darija_latn": "ch7al hiya lkamiya lkamla li tla7at f awamir tasni3?"
+      },
+      "sql": "SELECT SUM(scrappedqty) FROM production.workorder",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw051",
+      "difficulty": "moderate",
+      "domain": "fabrication",
+      "question": {
+        "fr": "Quelle raison de rebut concerne le plus d'ordres de fabrication ? Donne son nom.",
+        "en": "Which scrap reason applies to the most work orders? Give its name.",
+        "darija_ar": "شنو هو السبب ديال الرمي اللي كاين ف أكثر أوامر ديال التصنيع؟ عطيني السمية ديالو.",
+        "darija_latn": "chnou howa sabab dyal rmi li kayn f ktar awamir dyal tasni3? 3tini smiya dyalo."
+      },
+      "sql": "SELECT s.name FROM production.workorder w JOIN production.scrapreason s ON w.scrapreasonid = s.scrapreasonid GROUP BY s.name ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw052",
+      "difficulty": "moderate",
+      "domain": "fabrication",
+      "question": {
+        "fr": "Quel produit a été fabriqué en plus grande quantité dans les ordres de fabrication ? Donne son nom.",
+        "en": "Which product was manufactured in the largest quantity in work orders? Give its name.",
+        "darija_ar": "شمن منتوج تصاوب بأكبر كمية ف أوامر التصنيع؟ عطيني السمية ديالو.",
+        "darija_latn": "chmen montoj tsawb b akbar kamiya f awamir tasni3? 3tini smiya dyalo."
+      },
+      "sql": "SELECT p.name FROM production.workorder w JOIN production.product p ON w.productid = p.productid GROUP BY p.productid, p.name ORDER BY SUM(w.orderqty) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw053",
+      "difficulty": "challenging",
+      "domain": "fabrication",
+      "question": {
+        "fr": "Quel est le taux de rebut global (quantité rebutée divisée par quantité commandée, en pourcentage) des ordres de fabrication ?",
+        "en": "What is the overall scrap rate (scrapped quantity divided by ordered quantity, as a percentage) of work orders?",
+        "darija_ar": "شحال هي النسبة ديال الرمي (الكمية اللي تلاحت على الكمية المطلوبة، ف المية) ف أوامر التصنيع؟",
+        "darija_latn": "ch7al hiya nisba dyal rmi (lkamiya li tla7at 3la lkamiya lmatlouba, f lmiya) f awamir tasni3?"
+      },
+      "sql": "SELECT CAST(SUM(scrappedqty) AS REAL) * 100 / NULLIF(SUM(orderqty), 0) FROM production.workorder",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw054",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits ont été vendus au moins une fois ?",
+        "en": "How many products were sold at least once?",
+        "darija_ar": "شحال من منتوج تباع على الأقل مرة وحدة؟",
+        "darija_latn": "ch7al mn montoj tba3 3la l2a9al merra wa7da?"
+      },
+      "sql": "SELECT COUNT(DISTINCT productid) FROM sales.salesorderdetail",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw055",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits finis n'ont jamais été vendus ?",
+        "en": "How many finished products have never been sold?",
+        "darija_ar": "شحال من منتوج واجد عمرو ما تباع؟",
+        "darija_latn": "ch7al mn montoj wajed 3mro ma tba3?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product p WHERE p.finishedgoodsflag AND NOT EXISTS (SELECT 1 FROM sales.salesorderdetail d WHERE d.productid = p.productid)",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw056",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel est le prix catalogue moyen par ligne de produits ? Ignore les produits sans ligne.",
+        "en": "What is the average list price per product line? Ignore products without a line.",
+        "darija_ar": "شحال هو المعدل ديال الثمن ف كل لينيا ديال المنتوجات؟ ما تحسبش المنتوجات اللي ما عندهمش لينيا.",
+        "darija_latn": "ch7al howa lmo3addal dyal taman f kol ligne dyal lmontojat? ma t7sebch lmontojat li ma 3ndhomch ligne."
+      },
+      "sql": "SELECT productline, AVG(listprice) AS prix_moyen FROM production.product WHERE productline IS NOT NULL GROUP BY productline",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw057",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels sont les noms des produits de la sous-catégorie Helmets ?",
+        "en": "What are the names of the products in the Helmets subcategory?",
+        "darija_ar": "شنو هما السميات ديال المنتوجات اللي ف السو-كاتيݣوري Helmets؟",
+        "darija_latn": "chnou homa smiyat dyal lmontojat li f sous-catégorie Helmets?"
+      },
+      "sql": "SELECT p.name FROM production.product p JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid WHERE s.name = 'Helmets'",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw058",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels produits ont changé de prix catalogue au moins 3 fois ? Donne leurs noms.",
+        "en": "Which products had their list price changed at least 3 times? Give their names.",
+        "darija_ar": "شمن منتوجات تبدل الثمن ديالهم على الأقل 3 ديال المرات؟ عطيني السميات ديالهم.",
+        "darija_latn": "chmen montojat tbddel taman dyalhom 3la l2a9al 3 dyal lmerrat? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT p.name FROM production.productlistpricehistory h JOIN production.product p ON h.productid = p.productid GROUP BY p.productid, p.name HAVING COUNT(*) >= 3",
+      "expected_rows": 25
+    },
+    {
+      "id": "aw059",
+      "difficulty": "simple",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits n'appartiennent à aucune sous-catégorie ?",
+        "en": "How many products do not belong to any subcategory?",
+        "darija_ar": "شحال من منتوج ما داخلش ف حتى سو-كاتيݣوري؟",
+        "darija_latn": "ch7al mn montoj ma dakhelch f 7tta sous-catégorie?"
+      },
+      "sql": "SELECT COUNT(*) FROM production.product WHERE productsubcategoryid IS NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw060",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Pour chaque catégorie, quel est le produit le plus cher ? Donne le nom de la catégorie, le nom du produit et son prix.",
+        "en": "For each category, what is the most expensive product? Give the category name, the product name and its price.",
+        "darija_ar": "ف كل كاتيݣوري، شنو هو أغلى منتوج؟ عطيني سمية الكاتيݣوري، سمية المنتوج والثمن ديالو.",
+        "darija_latn": "f kol catégorie, chnou howa aghla montoj? 3tini smiyt lcatégorie, smiyt lmontoj w taman dyalo."
+      },
+      "sql": "SELECT c.name AS categorie, p.name AS produit, p.listprice FROM production.product p JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid WHERE p.listprice = (SELECT MAX(p2.listprice) FROM production.product p2 JOIN production.productsubcategory s2 ON p2.productsubcategoryid = s2.productsubcategoryid WHERE s2.productcategoryid = c.productcategoryid)",
+      "expected_rows": 20
+    },
+    {
+      "id": "aw061",
+      "difficulty": "simple",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients y a-t-il au total ?",
+        "en": "How many customers are there in total?",
+        "darija_ar": "شحال من كليان كاين ف المجموع؟",
+        "darija_latn": "ch7al mn client kayn f lmajmou3?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.customer",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw062",
+      "difficulty": "simple",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de magasins sont clients ?",
+        "en": "How many stores are customers?",
+        "darija_ar": "شحال من حانوت كاين ف الكليان؟",
+        "darija_latn": "ch7al mn 7anout kayn f lclients?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.store",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw063",
+      "difficulty": "simple",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de personnes sont des clients particuliers (type IN) ?",
+        "en": "How many people are individual customers (type IN)?",
+        "darija_ar": "شحال من واحد كليان عادي (النوع IN)؟",
+        "darija_latn": "ch7al mn wa7ed client 3adi (nnaw3 IN)?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.person WHERE persontype = 'IN'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw064",
+      "difficulty": "moderate",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de personnes y a-t-il par type de personne ?",
+        "en": "How many people are there per person type?",
+        "darija_ar": "شحال من واحد كاين ف كل نوع ديال الأشخاص؟",
+        "darija_latn": "ch7al mn wa7ed kayn f kol naw3 dyal l2achkhas?"
+      },
+      "sql": "SELECT persontype, COUNT(*) AS nb FROM person.person GROUP BY persontype",
+      "expected_rows": 6
+    },
+    {
+      "id": "aw065",
+      "difficulty": "simple",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de personnes acceptent de recevoir des promotions par e-mail (préférence différente de 0) ?",
+        "en": "How many people agree to receive email promotions (preference other than 0)?",
+        "darija_ar": "شحال من واحد قابل يوصلو البروموسيونات ف الإيمايل (الاختيار ماشي 0)؟",
+        "darija_latn": "ch7al mn wa7ed 9abel ywslo les promotions f l'email (likhtiyar machi 0)?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.person WHERE emailpromotion <> 0",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw066",
+      "difficulty": "moderate",
+      "domain": "geographie",
+      "question": {
+        "fr": "Combien d'adresses y a-t-il par pays ? Donne le nom du pays et le nombre.",
+        "en": "How many addresses are there per country? Give the country name and the count.",
+        "darija_ar": "شحال من عنوان كاين ف كل بلاد؟ عطيني سمية البلاد والعدد.",
+        "darija_latn": "ch7al mn 3onwan kayn f kol blad? 3tini smiyt lblad w l3adad."
+      },
+      "sql": "SELECT c.name, COUNT(*) AS nb FROM person.address a JOIN person.stateprovince s ON a.stateprovinceid = s.stateprovinceid JOIN person.countryregion c ON s.countryregioncode = c.countryregioncode GROUP BY c.name",
+      "expected_rows": 6
+    },
+    {
+      "id": "aw067",
+      "difficulty": "moderate",
+      "domain": "geographie",
+      "question": {
+        "fr": "Quelle ville compte le plus d'adresses ?",
+        "en": "Which city has the most addresses?",
+        "darija_ar": "شمن مدينة فيها أكثر عدد ديال العناوين؟",
+        "darija_latn": "chmen mdina fiha ktar 3adad dyal l3anawin?"
+      },
+      "sql": "SELECT city FROM person.address GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw068",
+      "difficulty": "simple",
+      "domain": "geographie",
+      "question": {
+        "fr": "Combien d'adresses se trouvent à Paris ?",
+        "en": "How many addresses are located in Paris?",
+        "darija_ar": "شحال من عنوان كاين ف باريس؟",
+        "darija_latn": "ch7al mn 3onwan kayn f Paris?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.address WHERE city = 'Paris'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw069",
+      "difficulty": "moderate",
+      "domain": "geographie",
+      "question": {
+        "fr": "Quel État des États-Unis compte le plus d'adresses ? Donne son nom.",
+        "en": "Which US state has the most addresses? Give its name.",
+        "darija_ar": "شمن ولاية ف ميريكان فيها أكثر عدد ديال العناوين؟ عطيني السمية ديالها.",
+        "darija_latn": "chmen wilaya f mirican fiha ktar 3adad dyal l3anawin? 3tini smiya dyalha."
+      },
+      "sql": "SELECT s.name FROM person.address a JOIN person.stateprovince s ON a.stateprovinceid = s.stateprovinceid WHERE s.countryregioncode = 'US' GROUP BY s.name ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw070",
+      "difficulty": "moderate",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients y a-t-il par territoire ? Donne le nom du territoire et le nombre.",
+        "en": "How many customers are there per territory? Give the territory name and the count.",
+        "darija_ar": "شحال من كليان كاين ف كل منطقة؟ عطيني سمية المنطقة والعدد.",
+        "darija_latn": "ch7al mn client kayn f kol manti9a? 3tini smiyt lmanti9a w l3adad."
+      },
+      "sql": "SELECT t.name, COUNT(*) AS nb FROM sales.customer c JOIN sales.salesterritory t ON c.territoryid = t.territoryid GROUP BY t.name",
+      "expected_rows": 10
+    },
+    {
+      "id": "aw071",
+      "difficulty": "simple",
+      "domain": "personnes",
+      "question": {
+        "fr": "Quel est le nom de famille le plus fréquent ?",
+        "en": "What is the most common last name?",
+        "darija_ar": "شنو هي الكنية اللي كتعاود بزاف؟",
+        "darija_latn": "chnou hiya lkniya li kat3awed bzzaf?"
+      },
+      "sql": "SELECT lastname FROM person.person GROUP BY lastname ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw072",
+      "difficulty": "moderate",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de numéros de téléphone y a-t-il par type de numéro ? Donne le type et le nombre.",
+        "en": "How many phone numbers are there per phone number type? Give the type and the count.",
+        "darija_ar": "شحال من نمرة ديال التيليفون كاينة ف كل نوع؟ عطيني النوع والعدد.",
+        "darija_latn": "ch7al mn nemra dyal téléphone kayna f kol naw3? 3tini nnaw3 w l3adad."
+      },
+      "sql": "SELECT t.name, COUNT(*) AS nb FROM person.personphone p JOIN person.phonenumbertype t ON p.phonenumbertypeid = t.phonenumbertypeid GROUP BY t.name",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw073",
+      "difficulty": "simple",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien d'adresses e-mail sont enregistrées ?",
+        "en": "How many email addresses are stored?",
+        "darija_ar": "شحال من أدريسة ديال الإيمايل مسجلة؟",
+        "darija_latn": "ch7al mn adresse dyal l'email msjjla?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.emailaddress",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw074",
+      "difficulty": "moderate",
+      "domain": "clients",
+      "question": {
+        "fr": "Quel client particulier a dépensé le plus au total ? Donne son prénom et son nom.",
+        "en": "Which individual customer spent the most in total? Give the first and last name.",
+        "darija_ar": "شكون هو الكليان العادي اللي صرف أكثر ف المجموع؟ عطيني السمية والكنية ديالو.",
+        "darija_latn": "chkoun howa client l3adi li sref ktar f lmajmou3? 3tini smiya w lkniya dyalo."
+      },
+      "sql": "SELECT p.firstname, p.lastname FROM sales.salesorderheader h JOIN sales.customer c ON h.customerid = c.customerid JOIN person.person p ON c.personid = p.businessentityid WHERE c.storeid IS NULL GROUP BY c.customerid, p.firstname, p.lastname ORDER BY SUM(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw075",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Quel magasin a dépensé le plus au total ? Donne le nom du magasin.",
+        "en": "Which store spent the most in total? Give the store name.",
+        "darija_ar": "شمن حانوت صرف أكثر ف المجموع؟ عطيني السمية ديال الحانوت.",
+        "darija_latn": "chmen 7anout sref ktar f lmajmou3? 3tini smiya dyal l7anout."
+      },
+      "sql": "SELECT s.name FROM sales.salesorderheader h JOIN sales.customer c ON h.customerid = c.customerid JOIN sales.store s ON c.storeid = s.businessentityid GROUP BY s.businessentityid, s.name ORDER BY SUM(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw076",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients ont passé plus de 10 commandes ?",
+        "en": "How many customers placed more than 10 orders?",
+        "darija_ar": "شحال من كليان دار كثر من 10 ديال الكوموندات؟",
+        "darija_latn": "ch7al mn client dar ktar mn 10 dyal lcommandes?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT customerid FROM sales.salesorderheader GROUP BY customerid HAVING COUNT(*) > 10) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw077",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients n'ont jamais passé de commande ?",
+        "en": "How many customers never placed an order?",
+        "darija_ar": "شحال من كليان عمرو ما دار كوموند؟",
+        "darija_latn": "ch7al mn client 3mro ma dar commande?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.customer c WHERE NOT EXISTS (SELECT 1 FROM sales.salesorderheader h WHERE h.customerid = c.customerid)",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw078",
+      "difficulty": "moderate",
+      "domain": "clients",
+      "question": {
+        "fr": "Quel est le montant moyen dépensé par client ?",
+        "en": "What is the average amount spent per customer?",
+        "darija_ar": "شحال هو المعدل ديال الفلوس اللي صرف كل كليان؟",
+        "darija_latn": "ch7al howa lmo3addal dyal lflous li sref kol client?"
+      },
+      "sql": "SELECT AVG(total) FROM (SELECT customerid, SUM(totaldue) AS total FROM sales.salesorderheader GROUP BY customerid) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw079",
+      "difficulty": "simple",
+      "domain": "paiement",
+      "question": {
+        "fr": "Combien de cartes de crédit sont enregistrées par type de carte ?",
+        "en": "How many credit cards are stored per card type?",
+        "darija_ar": "شحال من كارطة بنكية مسجلة ف كل نوع ديال الكارطات؟",
+        "darija_latn": "ch7al mn carta bankiya msjjla f kol naw3 dyal lcartat?"
+      },
+      "sql": "SELECT cardtype, COUNT(*) AS nb FROM sales.creditcard GROUP BY cardtype",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw080",
+      "difficulty": "moderate",
+      "domain": "paiement",
+      "question": {
+        "fr": "Quel type de carte de crédit a été utilisé pour le plus de commandes ?",
+        "en": "Which credit card type was used for the most orders?",
+        "darija_ar": "شمن نوع ديال الكارطات تستعمل ف أكثر كوموندات؟",
+        "darija_latn": "chmen naw3 dyal lcartat tsta3mel f ktar commandes?"
+      },
+      "sql": "SELECT c.cardtype FROM sales.salesorderheader h JOIN sales.creditcard c ON h.creditcardid = c.creditcardid GROUP BY c.cardtype ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw081",
+      "difficulty": "simple",
+      "domain": "paiement",
+      "question": {
+        "fr": "Quel est le nom de la devise dont le code est MAD ?",
+        "en": "What is the name of the currency whose code is MAD?",
+        "darija_ar": "شنو هي السمية ديال العملة اللي الكود ديالها MAD؟",
+        "darija_latn": "chnou hiya smiya dyal l3omla li lcode dyalha MAD?"
+      },
+      "sql": "SELECT name FROM sales.currency WHERE currencycode = 'MAD'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw082",
+      "difficulty": "moderate",
+      "domain": "paiement",
+      "question": {
+        "fr": "Quel est le taux de change moyen du dollar américain vers l'euro ?",
+        "en": "What is the average exchange rate from US dollar to euro?",
+        "darija_ar": "شحال هو المعدل ديال سعر الصرف من الدولار الميريكاني لليورو؟",
+        "darija_latn": "ch7al howa lmo3addal dyal si3r sarf mn dollar lmirikani l l'euro?"
+      },
+      "sql": "SELECT AVG(averagerate) FROM sales.currencyrate WHERE fromcurrencycode = 'USD' AND tocurrencycode = 'EUR'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw083",
+      "difficulty": "moderate",
+      "domain": "geographie",
+      "question": {
+        "fr": "Combien de provinces ou États y a-t-il par pays ? Donne le code du pays et le nombre.",
+        "en": "How many states or provinces are there per country? Give the country code and the count.",
+        "darija_ar": "شحال من ولاية ولا جهة كاينة ف كل بلاد؟ عطيني الكود ديال البلاد والعدد.",
+        "darija_latn": "ch7al mn wilaya wla jiha kayna f kol blad? 3tini lcode dyal lblad w l3adad."
+      },
+      "sql": "SELECT countryregioncode, COUNT(*) AS nb FROM person.stateprovince GROUP BY countryregioncode",
+      "expected_rows": 12
+    },
+    {
+      "id": "aw084",
+      "difficulty": "challenging",
+      "domain": "geographie",
+      "question": {
+        "fr": "Combien de commandes ont été livrées dans chaque pays ? Donne le nom du pays et le nombre.",
+        "en": "How many orders were shipped to each country? Give the country name and the count.",
+        "darija_ar": "شحال من كوموند توصلات لكل بلاد؟ عطيني سمية البلاد والعدد.",
+        "darija_latn": "ch7al mn commande twsslat l kol blad? 3tini smiyt lblad w l3adad."
+      },
+      "sql": "SELECT c.name, COUNT(*) AS nb FROM sales.salesorderheader h JOIN person.address a ON h.shiptoaddressid = a.addressid JOIN person.stateprovince s ON a.stateprovinceid = s.stateprovinceid JOIN person.countryregion c ON s.countryregioncode = c.countryregioncode GROUP BY c.name",
+      "expected_rows": 6
+    },
+    {
+      "id": "aw085",
+      "difficulty": "challenging",
+      "domain": "geographie",
+      "question": {
+        "fr": "Quelle ville a reçu le plus grand montant total de commandes livrées ?",
+        "en": "Which city received the largest total amount of shipped orders?",
+        "darija_ar": "شمن مدينة توصلات ليها كوموندات بأكبر مبلغ ف المجموع؟",
+        "darija_latn": "chmen mdina twsslat liha commandes b akbar mablagh f lmajmou3?"
+      },
+      "sql": "SELECT a.city FROM sales.salesorderheader h JOIN person.address a ON h.shiptoaddressid = a.addressid GROUP BY a.city ORDER BY SUM(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw086",
+      "difficulty": "moderate",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de personnes portent le titre Ms. ?",
+        "en": "How many people have the title Ms.?",
+        "darija_ar": "شحال من وحدة عندها اللقب Ms.؟",
+        "darija_latn": "ch7al mn wa7da 3ndha lla9ab Ms.?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.person WHERE title = 'Ms.'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw087",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients ont passé des commandes à la fois en 2024 et en 2025 ?",
+        "en": "How many customers placed orders in both 2024 and 2025?",
+        "darija_ar": "شحال من كليان دار كوموندات ف 2024 و ف 2025 بجوج؟",
+        "darija_latn": "ch7al mn client dar commandes f 2024 w f 2025 bjouj?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT customerid FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) IN (2024, 2025) GROUP BY customerid HAVING COUNT(DISTINCT EXTRACT(YEAR FROM orderdate)) = 2) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw088",
+      "difficulty": "moderate",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de nouveaux clients ont passé leur première commande en 2024 ?",
+        "en": "How many new customers placed their first order in 2024?",
+        "darija_ar": "شحال من كليان جديد دار أول كوموند ديالو ف 2024؟",
+        "darija_latn": "ch7al mn client jdid dar awwel commande dyalo f 2024?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT customerid FROM sales.salesorderheader GROUP BY customerid HAVING EXTRACT(YEAR FROM MIN(orderdate)) = 2024) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw089",
+      "difficulty": "simple",
+      "domain": "personnes",
+      "question": {
+        "fr": "Combien de personnes ont un deuxième prénom renseigné ?",
+        "en": "How many people have a middle name filled in?",
+        "darija_ar": "شحال من واحد عندو سمية تانية (middle name) مسجلة؟",
+        "darija_latn": "ch7al mn wa7ed 3ndo smiya tanya (middle name) msjjla?"
+      },
+      "sql": "SELECT COUNT(*) FROM person.person WHERE middlename IS NOT NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw090",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Quel est le panier moyen (montant moyen dû par commande) par territoire ? Donne le nom du territoire et le montant.",
+        "en": "What is the average basket (average amount due per order) per territory? Give the territory name and the amount.",
+        "darija_ar": "شحال هو المعدل ديال السلة (المبلغ المستحق ف كل كوموند) ف كل منطقة؟ عطيني سمية المنطقة والمبلغ.",
+        "darija_latn": "ch7al howa lmo3addal dyal sella (lmablagh lmousta7a9 f kol commande) f kol manti9a? 3tini smiyt lmanti9a w lmablagh."
+      },
+      "sql": "SELECT t.name, AVG(h.totaldue) AS panier_moyen FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid GROUP BY t.name",
+      "expected_rows": 10
+    },
+    {
+      "id": "aw091",
+      "difficulty": "simple",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés travaillent dans l'entreprise ?",
+        "en": "How many employees work in the company?",
+        "darija_ar": "شحال من خدام كيخدم ف الشركة؟",
+        "darija_latn": "ch7al mn khddam kaykhdem f charika?"
+      },
+      "sql": "SELECT COUNT(*) FROM humanresources.employee",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw092",
+      "difficulty": "simple",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employées femmes y a-t-il ?",
+        "en": "How many female employees are there?",
+        "darija_ar": "شحال من خدامة مرا كاينة؟",
+        "darija_latn": "ch7al mn khddama mra kayna?"
+      },
+      "sql": "SELECT COUNT(*) FROM humanresources.employee WHERE gender = 'F'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw093",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés y a-t-il par genre et par situation familiale ?",
+        "en": "How many employees are there per gender and marital status?",
+        "darija_ar": "شحال من خدام كاين على حساب الجنس والحالة العائلية؟",
+        "darija_latn": "ch7al mn khddam kayn 3la 7sab ljins w l7ala l3a2iliya?"
+      },
+      "sql": "SELECT gender, maritalstatus, COUNT(*) AS nb FROM humanresources.employee GROUP BY gender, maritalstatus",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw094",
+      "difficulty": "simple",
+      "domain": "rh",
+      "question": {
+        "fr": "Quelle est la date d'embauche la plus ancienne ?",
+        "en": "What is the earliest hire date?",
+        "darija_ar": "شنو هو أقدم تاريخ ديال التوظيف؟",
+        "darija_latn": "chnou howa a9dam tarikh dyal tawdif?"
+      },
+      "sql": "SELECT MIN(hiredate) FROM humanresources.employee",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw095",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés ont été embauchés chaque année ? Donne l'année et le nombre, trié par année.",
+        "en": "How many employees were hired each year? Give the year and the count, sorted by year.",
+        "darija_ar": "شحال من خدام تخدم ف كل عام؟ عطيني العام والعدد، مرتبين بالعام.",
+        "darija_latn": "ch7al mn khddam tkhddem f kol 3am? 3tini l3am w l3adad, mrattbin b l3am."
+      },
+      "sql": "SELECT EXTRACT(YEAR FROM hiredate) AS annee, COUNT(*) AS nb FROM humanresources.employee GROUP BY EXTRACT(YEAR FROM hiredate) ORDER BY annee",
+      "expected_rows": 8
+    },
+    {
+      "id": "aw096",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés travaillent actuellement dans chaque département ? Donne le nom du département et le nombre.",
+        "en": "How many employees currently work in each department? Give the department name and the count.",
+        "darija_ar": "شحال من خدام كيخدم دابا ف كل قسم؟ عطيني سمية القسم والعدد.",
+        "darija_latn": "ch7al mn khddam kaykhdem daba f kol 9ism? 3tini smiyt l9ism w l3adad."
+      },
+      "sql": "SELECT d.name, COUNT(*) AS nb FROM humanresources.employeedepartmenthistory h JOIN humanresources.department d ON h.departmentid = d.departmentid WHERE h.enddate IS NULL GROUP BY d.name",
+      "expected_rows": 16
+    },
+    {
+      "id": "aw097",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel département compte actuellement le plus d'employés ?",
+        "en": "Which department currently has the most employees?",
+        "darija_ar": "شمن قسم فيه دابا أكثر عدد ديال الخدامة؟",
+        "darija_latn": "chmen 9ism fih daba ktar 3adad dyal lkhddama?"
+      },
+      "sql": "SELECT d.name FROM humanresources.employeedepartmenthistory h JOIN humanresources.department d ON h.departmentid = d.departmentid WHERE h.enddate IS NULL GROUP BY d.name ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw098",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés travaillent actuellement dans chaque équipe horaire (shift) ?",
+        "en": "How many employees currently work in each shift?",
+        "darija_ar": "شحال من خدام كيخدم دابا ف كل نوبة (shift)؟",
+        "darija_latn": "ch7al mn khddam kaykhdem daba f kol nouba (shift)?"
+      },
+      "sql": "SELECT s.name, COUNT(*) AS nb FROM humanresources.employeedepartmenthistory h JOIN humanresources.shift s ON h.shiftid = s.shiftid WHERE h.enddate IS NULL GROUP BY s.name",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw099",
+      "difficulty": "simple",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel est le taux horaire le plus élevé jamais payé ?",
+        "en": "What is the highest hourly rate ever paid?",
+        "darija_ar": "شحال هو أعلى أجر ف الساعة تخلص؟",
+        "darija_latn": "ch7al howa a3la ajr f sa3a tkhlless?"
+      },
+      "sql": "SELECT MAX(rate) FROM humanresources.employeepayhistory",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw100",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel employé a le taux horaire le plus élevé ? Donne son prénom, son nom et son poste.",
+        "en": "Which employee has the highest hourly rate? Give their first name, last name and job title.",
+        "darija_ar": "شكون هو الخدام اللي عندو أعلى أجر ف الساعة؟ عطيني السمية، الكنية والخدمة ديالو.",
+        "darija_latn": "chkoun howa lkhddam li 3ndo a3la ajr f sa3a? 3tini smiya, lkniya w lkhdma dyalo."
+      },
+      "sql": "SELECT p.firstname, p.lastname, e.jobtitle FROM humanresources.employeepayhistory r JOIN humanresources.employee e ON r.businessentityid = e.businessentityid JOIN person.person p ON e.businessentityid = p.businessentityid ORDER BY r.rate DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw101",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel est le taux horaire moyen actuel par département ? Donne le nom du département et le taux moyen.",
+        "en": "What is the current average hourly rate per department? Give the department name and the average rate.",
+        "darija_ar": "شحال هو المعدل ديال الأجر ف الساعة دابا ف كل قسم؟ عطيني سمية القسم والمعدل.",
+        "darija_latn": "ch7al howa lmo3addal dyal l2ajr f sa3a daba f kol 9ism? 3tini smiyt l9ism w lmo3addal."
+      },
+      "sql": "SELECT d.name, AVG(r.rate) AS taux_moyen FROM humanresources.employeepayhistory r JOIN humanresources.employeedepartmenthistory h ON r.businessentityid = h.businessentityid JOIN humanresources.department d ON h.departmentid = d.departmentid WHERE h.enddate IS NULL AND r.ratechangedate = (SELECT MAX(r2.ratechangedate) FROM humanresources.employeepayhistory r2 WHERE r2.businessentityid = r.businessentityid) GROUP BY d.name",
+      "expected_rows": 16
+    },
+    {
+      "id": "aw102",
+      "difficulty": "simple",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel est le nombre moyen d'heures de congé des employés ?",
+        "en": "What is the average number of vacation hours of employees?",
+        "darija_ar": "شحال هو المعدل ديال ساعات العطلة ديال الخدامة؟",
+        "darija_latn": "ch7al howa lmo3addal dyal sa3at l3otla dyal lkhddama?"
+      },
+      "sql": "SELECT AVG(vacationhours) FROM humanresources.employee",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw103",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Quels sont les postes les plus fréquents parmi les employés ? En cas d'égalité, donne tous les postes concernés.",
+        "en": "What are the most common job titles among employees? In case of a tie, give all of them.",
+        "darija_ar": "شنو هما الخدمات اللي كتعاود بزاف عند الخدامة؟ إلا كانو متعادلين، عطيني كاملين.",
+        "darija_latn": "chnou homa lkhdmat li kat3awed bzzaf 3nd lkhddama? ila kano mt3adlin, 3tini kamlin."
+      },
+      "sql": "SELECT jobtitle FROM humanresources.employee GROUP BY jobtitle HAVING COUNT(*) = (SELECT MAX(nb) FROM (SELECT COUNT(*) AS nb FROM humanresources.employee GROUP BY jobtitle) AS t)",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw104",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés ont changé de département au moins une fois ?",
+        "en": "How many employees changed department at least once?",
+        "darija_ar": "شحال من خدام بدل القسم على الأقل مرة وحدة؟",
+        "darija_latn": "ch7al mn khddam bddel l9ism 3la l2a9al merra wa7da?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT businessentityid FROM humanresources.employeedepartmenthistory GROUP BY businessentityid HAVING COUNT(DISTINCT departmentid) > 1) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw105",
+      "difficulty": "moderate",
+      "domain": "rh",
+      "question": {
+        "fr": "Quel est l'âge moyen des employés en 2025 (année 2025 moins l'année de naissance) ?",
+        "en": "What is the average age of employees in 2025 (2025 minus the birth year)?",
+        "darija_ar": "شحال هو المعدل ديال العمر ديال الخدامة ف 2025 (2025 ناقص العام ديال الزيادة)؟",
+        "darija_latn": "ch7al howa lmo3addal dyal l3mer dyal lkhddama f 2025 (2025 na9es l3am dyal ziyada)?"
+      },
+      "sql": "SELECT AVG(2025 - EXTRACT(YEAR FROM birthdate)) FROM humanresources.employee",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw106",
+      "difficulty": "simple",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de fournisseurs y a-t-il ?",
+        "en": "How many vendors are there?",
+        "darija_ar": "شحال من مورّد (فورنيسور) كاين؟",
+        "darija_latn": "ch7al mn fournisseur kayn?"
+      },
+      "sql": "SELECT COUNT(*) FROM purchasing.vendor",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw107",
+      "difficulty": "simple",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de fournisseurs sont des fournisseurs préférés ?",
+        "en": "How many vendors are preferred vendors?",
+        "darija_ar": "شحال من فورنيسور مفضل كاين؟",
+        "darija_latn": "ch7al mn fournisseur mfaddal kayn?"
+      },
+      "sql": "SELECT COUNT(*) FROM purchasing.vendor WHERE preferredvendorstatus",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw108",
+      "difficulty": "simple",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de commandes d'achat ont été passées ?",
+        "en": "How many purchase orders were placed?",
+        "darija_ar": "شحال من كوموند ديال الشرا تدارت؟",
+        "darija_latn": "ch7al mn commande dyal chra tdart?"
+      },
+      "sql": "SELECT COUNT(*) FROM purchasing.purchaseorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw109",
+      "difficulty": "simple",
+      "domain": "achats",
+      "question": {
+        "fr": "Quel est le sous-total cumulé de toutes les commandes d'achat ?",
+        "en": "What is the cumulative subtotal of all purchase orders?",
+        "darija_ar": "شحال هو المجموع ديال السو-طوطال ديال كاع الكوموندات ديال الشرا؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal sous-total dyal ga3 lcommandes dyal chra?"
+      },
+      "sql": "SELECT SUM(subtotal) FROM purchasing.purchaseorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw110",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de commandes d'achat y a-t-il par statut ?",
+        "en": "How many purchase orders are there per status?",
+        "darija_ar": "شحال من كوموند ديال الشرا كاينة ف كل حالة (statut)؟",
+        "darija_latn": "ch7al mn commande dyal chra kayna f kol 7ala (statut)?"
+      },
+      "sql": "SELECT status, COUNT(*) AS nb FROM purchasing.purchaseorderheader GROUP BY status",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw111",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Auprès de quel fournisseur l'entreprise a-t-elle le plus acheté (sous-total cumulé) ? Donne son nom.",
+        "en": "From which vendor did the company buy the most (cumulative subtotal)? Give its name.",
+        "darija_ar": "منين شرات الشركة أكثر (المجموع ديال السو-طوطال)؟ عطيني السمية ديال الفورنيسور.",
+        "darija_latn": "mnin chrat charika ktar (lmajmou3 dyal sous-total)? 3tini smiya dyal fournisseur."
+      },
+      "sql": "SELECT v.name FROM purchasing.purchaseorderheader h JOIN purchasing.vendor v ON h.vendorid = v.businessentityid GROUP BY v.businessentityid, v.name ORDER BY SUM(h.subtotal) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw112",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de fournisseurs y a-t-il par note de crédit ?",
+        "en": "How many vendors are there per credit rating?",
+        "darija_ar": "شحال من فورنيسور كاين ف كل نقطة ديال الكريدي؟",
+        "darija_latn": "ch7al mn fournisseur kayn f kol no9ta dyal crédit?"
+      },
+      "sql": "SELECT creditrating, COUNT(*) AS nb FROM purchasing.vendor GROUP BY creditrating",
+      "expected_rows": 5
+    },
+    {
+      "id": "aw113",
+      "difficulty": "simple",
+      "domain": "achats",
+      "question": {
+        "fr": "Quelle est la quantité totale rejetée à la réception des commandes d'achat ?",
+        "en": "What is the total quantity rejected on receipt of purchase orders?",
+        "darija_ar": "شحال هي الكمية الكاملة اللي ترفضات فاش توصلنا بالكوموندات ديال الشرا؟",
+        "darija_latn": "ch7al hiya lkamiya lkamla li trefdat fach twsselna b lcommandes dyal chra?"
+      },
+      "sql": "SELECT SUM(rejectedqty) FROM purchasing.purchaseorderdetail",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw114",
+      "difficulty": "challenging",
+      "domain": "achats",
+      "question": {
+        "fr": "Quel est le taux de rejet (quantité rejetée divisée par quantité reçue, en pourcentage) des commandes d'achat ?",
+        "en": "What is the rejection rate (rejected quantity divided by received quantity, as a percentage) of purchase orders?",
+        "darija_ar": "شحال هي النسبة ديال الرفض (الكمية المرفوضة على الكمية اللي توصلنا بيها، ف المية) ف الكوموندات ديال الشرا؟",
+        "darija_latn": "ch7al hiya nisba dyal rrafd (lkamiya lmarfouda 3la lkamiya li twsselna biha, f lmiya) f lcommandes dyal chra?"
+      },
+      "sql": "SELECT CAST(SUM(rejectedqty) AS REAL) * 100 / NULLIF(SUM(receivedqty), 0) FROM purchasing.purchaseorderdetail",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw115",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Quel employé a passé le plus de commandes d'achat ? Donne son prénom et son nom.",
+        "en": "Which employee placed the most purchase orders? Give their first and last name.",
+        "darija_ar": "شكون هو الخدام اللي دار أكثر كوموندات ديال الشرا؟ عطيني السمية والكنية ديالو.",
+        "darija_latn": "chkoun howa lkhddam li dar ktar commandes dyal chra? 3tini smiya w lkniya dyalo."
+      },
+      "sql": "SELECT p.firstname, p.lastname FROM purchasing.purchaseorderheader h JOIN person.person p ON h.employeeid = p.businessentityid GROUP BY p.businessentityid, p.firstname, p.lastname ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw116",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Combien de produits chaque fournisseur propose-t-il ? Donne le nom du fournisseur et le nombre.",
+        "en": "How many products does each vendor supply? Give the vendor name and the count.",
+        "darija_ar": "شحال من منتوج كيعطي كل فورنيسور؟ عطيني السمية ديال الفورنيسور والعدد.",
+        "darija_latn": "ch7al mn montoj kay3ti kol fournisseur? 3tini smiya dyal fournisseur w l3adad."
+      },
+      "sql": "SELECT v.name, COUNT(*) AS nb FROM purchasing.productvendor pv JOIN purchasing.vendor v ON pv.businessentityid = v.businessentityid GROUP BY v.businessentityid, v.name",
+      "expected_rows": 86
+    },
+    {
+      "id": "aw117",
+      "difficulty": "challenging",
+      "domain": "achats",
+      "question": {
+        "fr": "Quel est le délai moyen de livraison (en jours) des fournisseurs, par fournisseur préféré ou non ?",
+        "en": "What is the average lead time (in days) of vendors, by preferred status?",
+        "darija_ar": "شحال هو المعدل ديال المدة ديال التوصيل (بالأيام) ديال الفورنيسورات، على حساب واش مفضلين ولا لا؟",
+        "darija_latn": "ch7al howa lmo3addal dyal lmodda dyal tawsil (b l2iyam) dyal fournisseurs, 3la 7sab wach mfaddalin wla la?"
+      },
+      "sql": "SELECT v.preferredvendorstatus, AVG(pv.averageleadtime) AS delai_moyen FROM purchasing.productvendor pv JOIN purchasing.vendor v ON pv.businessentityid = v.businessentityid GROUP BY v.preferredvendorstatus",
+      "expected_rows": 2
+    },
+    {
+      "id": "aw118",
+      "difficulty": "moderate",
+      "domain": "achats",
+      "question": {
+        "fr": "Quel est le montant total des achats (sous-total) par année de commande ?",
+        "en": "What is the total purchase amount (subtotal) per order year?",
+        "darija_ar": "شحال هو المجموع ديال الشرا (السو-طوطال) ف كل عام؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal chra (sous-total) f kol 3am?"
+      },
+      "sql": "SELECT EXTRACT(YEAR FROM orderdate) AS annee, SUM(subtotal) AS total FROM purchasing.purchaseorderheader GROUP BY EXTRACT(YEAR FROM orderdate)",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw119",
+      "difficulty": "challenging",
+      "domain": "achats",
+      "question": {
+        "fr": "Quels produits sont proposés par plus d'un fournisseur ? Donne leurs noms.",
+        "en": "Which products are supplied by more than one vendor? Give their names.",
+        "darija_ar": "شمن منتوجات كيعطيوهم كثر من فورنيسور واحد؟ عطيني السميات ديالهم.",
+        "darija_latn": "chmen montojat kay3tiwhom ktar mn fournisseur wa7ed? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT p.name FROM purchasing.productvendor pv JOIN production.product p ON pv.productid = p.productid GROUP BY p.productid, p.name HAVING COUNT(*) > 1",
+      "expected_rows": 152
+    },
+    {
+      "id": "aw120",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Quels commerciaux ont dépassé leur quota de ventes de l'année (ventes de l'année supérieures au quota) ? Donne leur prénom et leur nom.",
+        "en": "Which salespeople exceeded their sales quota for the year (year-to-date sales above quota)? Give their first and last names.",
+        "darija_ar": "شكون هما البياعة اللي فاتو الكوطا ديالهم ديال البيع هاد العام؟ عطيني السمية والكنية.",
+        "darija_latn": "chkoun homa lbiya3a li fato lquota dyalhom dyal lbi3 had l3am? 3tini smiya w lkniya."
+      },
+      "sql": "SELECT p.firstname, p.lastname FROM sales.salesperson s JOIN person.person p ON s.businessentityid = p.businessentityid WHERE s.salesytd > s.salesquota",
+      "expected_rows": 14
+    },
+    {
+      "id": "aw121",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le délai moyen en jours entre la date de commande et la date d'expédition ?",
+        "en": "What is the average number of days between order date and ship date?",
+        "darija_ar": "شحال هو المعدل ديال الأيام ما بين التاريخ ديال الكوموند والتاريخ ديال الإرسال؟",
+        "darija_latn": "ch7al howa lmo3addal dyal l2iyam ma bin tarikh dyal commande w tarikh dyal l2irsal?"
+      },
+      "sql": "SELECT AVG(EXTRACT(DAY FROM shipdate - orderdate)) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw122",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quelle est la date d'expédition la plus récente ?",
+        "en": "What is the most recent ship date?",
+        "darija_ar": "شنو هو آخر تاريخ ديال الإرسال؟",
+        "darija_latn": "chnou howa akhir tarikh dyal l2irsal?"
+      },
+      "sql": "SELECT MAX(shipdate) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw123",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien d'articles (lignes) y a-t-il en moyenne par commande ?",
+        "en": "How many items (lines) are there on average per order?",
+        "darija_ar": "شحال من سلعة (سطر) كاينة ف المعدل ف كل كوموند؟",
+        "darija_latn": "ch7al mn sel3a (ster) kayna f lmo3addal f kol commande?"
+      },
+      "sql": "SELECT AVG(nb) FROM (SELECT salesorderid, COUNT(*) AS nb FROM sales.salesorderdetail GROUP BY salesorderid) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw124",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de lignes contient la commande qui en a le plus ?",
+        "en": "How many lines does the order with the most lines contain?",
+        "darija_ar": "شحال من سطر كاين ف الكوموند اللي فيها أكثر عدد ديال السطور؟",
+        "darija_latn": "ch7al mn ster kayn f lcommande li fiha ktar 3adad dyal sstour?"
+      },
+      "sql": "SELECT MAX(nb) FROM (SELECT salesorderid, COUNT(*) AS nb FROM sales.salesorderdetail GROUP BY salesorderid) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw125",
+      "difficulty": "simple",
+      "domain": "promotions",
+      "question": {
+        "fr": "Combien d'offres spéciales existe-t-il ?",
+        "en": "How many special offers exist?",
+        "darija_ar": "شحال من عرض خاص كاين؟",
+        "darija_latn": "ch7al mn 3ard khass kayn?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.specialoffer",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw126",
+      "difficulty": "simple",
+      "domain": "promotions",
+      "question": {
+        "fr": "Quelles offres spéciales accordent une remise de 50 % ? Donne leur description.",
+        "en": "Which special offers give a 50% discount? Give their description.",
+        "darija_ar": "شمن عروض خاصة كيعطيو تخفيض ديال 50 ف المية؟ عطيني الوصف ديالهم.",
+        "darija_latn": "chmen 3rod khassa kay3tiw takhfid dyal 50 f lmiya? 3tini lwasf dyalhom."
+      },
+      "sql": "SELECT description FROM sales.specialoffer WHERE discountpct = 0.5",
+      "expected_rows": 2
+    },
+    {
+      "id": "aw127",
+      "difficulty": "moderate",
+      "domain": "promotions",
+      "question": {
+        "fr": "Combien de lignes de commande ont utilisé chaque offre spéciale ? Donne la description et le nombre.",
+        "en": "How many order lines used each special offer? Give the description and the count.",
+        "darija_ar": "شحال من سطر ف الكوموندات استعمل كل عرض خاص؟ عطيني الوصف والعدد.",
+        "darija_latn": "ch7al mn ster f lcommandes sta3mel kol 3ard khass? 3tini lwasf w l3adad."
+      },
+      "sql": "SELECT o.description, COUNT(*) AS nb FROM sales.salesorderdetail d JOIN sales.specialoffer o ON d.specialofferid = o.specialofferid GROUP BY o.specialofferid, o.description",
+      "expected_rows": 12
+    },
+    {
+      "id": "aw128",
+      "difficulty": "challenging",
+      "domain": "promotions",
+      "question": {
+        "fr": "Quel est le montant total des remises accordées (quantité × prix unitaire × taux de remise) ?",
+        "en": "What is the total amount of discounts granted (quantity × unit price × discount rate)?",
+        "darija_ar": "شحال هو المجموع ديال التخفيضات اللي تعطاو (الكمية × الثمن ديال الوحدة × النسبة ديال التخفيض)؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal takhfidat li t3taw (lkamiya × taman dyal lwa7da × nisbat takhfid)?"
+      },
+      "sql": "SELECT SUM(orderqty * unitprice * unitpricediscount) FROM sales.salesorderdetail",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw129",
+      "difficulty": "simple",
+      "domain": "fiscalite",
+      "question": {
+        "fr": "Quel est le taux de taxe le plus élevé ?",
+        "en": "What is the highest tax rate?",
+        "darija_ar": "شحال هي أعلى نسبة ديال الضريبة؟",
+        "darija_latn": "ch7al hiya a3la nisba dyal dariba?"
+      },
+      "sql": "SELECT MAX(taxrate) FROM sales.salestaxrate",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw130",
+      "difficulty": "moderate",
+      "domain": "fiscalite",
+      "question": {
+        "fr": "Quel est le nom du taux de taxe le plus élevé ?",
+        "en": "What is the name of the highest tax rate?",
+        "darija_ar": "شنو هي السمية ديال أعلى نسبة ديال الضريبة؟",
+        "darija_latn": "chnou hiya smiya dyal a3la nisba dyal dariba?"
+      },
+      "sql": "SELECT name FROM sales.salestaxrate ORDER BY taxrate DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw131",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le montant total des taxes perçues sur les ventes en 2024 ?",
+        "en": "What is the total tax amount collected on sales in 2024?",
+        "darija_ar": "شحال هو المجموع ديال الضرائب اللي تخلصات على المبيعات ف 2024؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal dara2ib li tkhllsat 3la lmabi3at f 2024?"
+      },
+      "sql": "SELECT SUM(taxamt) FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw132",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Pour chaque année, quel territoire a le plus gros montant total dû ? Donne l'année et le nom du territoire.",
+        "en": "For each year, which territory has the largest total amount due? Give the year and the territory name.",
+        "darija_ar": "ف كل عام، شمن منطقة عندها أكبر مجموع ديال المبلغ المستحق؟ عطيني العام وسمية المنطقة.",
+        "darija_latn": "f kol 3am, chmen manti9a 3ndha akbar majmou3 dyal lmablagh lmousta7a9? 3tini l3am w smiyt lmanti9a."
+      },
+      "sql": "SELECT annee, name FROM (SELECT EXTRACT(YEAR FROM h.orderdate) AS annee, t.name, RANK() OVER (PARTITION BY EXTRACT(YEAR FROM h.orderdate) ORDER BY SUM(h.totaldue) DESC) AS rg FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid GROUP BY EXTRACT(YEAR FROM h.orderdate), t.name) AS x WHERE rg = 1",
+      "expected_rows": 4
+    },
+    {
+      "id": "aw133",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quelle est la croissance en pourcentage du montant total dû entre 2023 et 2024 ?",
+        "en": "What is the percentage growth of the total amount due between 2023 and 2024?",
+        "darija_ar": "شحال هي النسبة ديال الزيادة ف المجموع ديال المبلغ المستحق ما بين 2023 و 2024؟",
+        "darija_latn": "ch7al hiya nisba dyal ziyada f lmajmou3 dyal lmablagh lmousta7a9 ma bin 2023 w 2024?"
+      },
+      "sql": "SELECT (SUM(totaldue) FILTER (WHERE EXTRACT(YEAR FROM orderdate) = 2024) - SUM(totaldue) FILTER (WHERE EXTRACT(YEAR FROM orderdate) = 2023)) * 100 / SUM(totaldue) FILTER (WHERE EXTRACT(YEAR FROM orderdate) = 2023) FROM sales.salesorderheader",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw134",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels sont les 3 produits les plus vendus en quantité dans la catégorie Clothing ? Donne leurs noms.",
+        "en": "What are the 3 best-selling products by quantity in the Clothing category? Give their names.",
+        "darija_ar": "شنو هما 3 ديال المنتوجات اللي تباعو بزاف ف الكاتيݣوري Clothing؟ عطيني السميات ديالهم.",
+        "darija_latn": "chnou homa 3 dyal lmontojat li tba3o bzzaf f lcatégorie Clothing? 3tini smiyat dyalhom."
+      },
+      "sql": "SELECT p.name FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid WHERE c.name = 'Clothing' GROUP BY p.productid, p.name ORDER BY SUM(d.orderqty) DESC LIMIT 3",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw135",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Quelle couleur de produit génère le plus de revenus (quantité × prix unitaire) ?",
+        "en": "Which product color generates the most revenue (quantity × unit price)?",
+        "darija_ar": "شمن لون ديال المنتوجات كيجيب أكثر مدخول (الكمية × الثمن ديال الوحدة)؟",
+        "darija_latn": "chmen lon dyal lmontojat kayjib ktar madkhoul (lkamiya × taman dyal lwa7da)?"
+      },
+      "sql": "SELECT p.color FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid WHERE p.color IS NOT NULL GROUP BY p.color ORDER BY SUM(d.orderqty * d.unitprice) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw136",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de vélos (catégorie Bikes) ont été vendus au total ?",
+        "en": "How many bikes (Bikes category) were sold in total?",
+        "darija_ar": "شحال من بيكالة (الكاتيݣوري Bikes) تباعت ف المجموع؟",
+        "darija_latn": "ch7al mn bikala (lcatégorie Bikes) tba3t f lmajmou3?"
+      },
+      "sql": "SELECT SUM(d.orderqty) FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid JOIN production.productsubcategory s ON p.productsubcategoryid = s.productsubcategoryid JOIN production.productcategory c ON s.productcategoryid = c.productcategoryid WHERE c.name = 'Bikes'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw137",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Quelle part (en pourcentage) du montant total dû provient des magasins ?",
+        "en": "What share (as a percentage) of the total amount due comes from stores?",
+        "darija_ar": "شحال ف المية من المجموع ديال المبلغ المستحق جاي من الحوانت؟",
+        "darija_latn": "ch7al f lmiya mn lmajmou3 dyal lmablagh lmousta7a9 jay mn l7wanet?"
+      },
+      "sql": "SELECT SUM(h.totaldue) FILTER (WHERE c.storeid IS NOT NULL) * 100 / SUM(h.totaldue) FROM sales.salesorderheader h JOIN sales.customer c ON h.customerid = c.customerid",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw138",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commandes ont un numéro de bon de commande client renseigné ?",
+        "en": "How many orders have a customer purchase order number filled in?",
+        "darija_ar": "شحال من كوموند فيها الرقم ديال البون ديال الكوموند ديال الكليان؟",
+        "darija_latn": "ch7al mn commande fiha raqm dyal bon dyal commande dyal client?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE purchaseordernumber IS NOT NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw139",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel commercial a le plus gros montant moyen par commande ? Donne son prénom et son nom.",
+        "en": "Which salesperson has the highest average amount per order? Give their first and last name.",
+        "darija_ar": "شكون هو البياع اللي عندو أكبر معدل ديال المبلغ ف كل كوموند؟ عطيني السمية والكنية ديالو.",
+        "darija_latn": "chkoun howa lbiya3 li 3ndo akbar mo3addal dyal lmablagh f kol commande? 3tini smiya w lkniya dyalo."
+      },
+      "sql": "SELECT p.firstname, p.lastname FROM sales.salesorderheader h JOIN person.person p ON h.salespersonid = p.businessentityid GROUP BY p.businessentityid, p.firstname, p.lastname ORDER BY AVG(h.totaldue) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw140",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Dans quel territoire travaille chaque commercial ? Donne le prénom, le nom et le nom du territoire.",
+        "en": "In which territory does each salesperson work? Give the first name, last name and territory name.",
+        "darija_ar": "ف أنهي منطقة كيخدم كل بياع؟ عطيني السمية، الكنية وسمية المنطقة.",
+        "darija_latn": "f anhi manti9a kaykhdem kol biya3? 3tini smiya, lkniya w smiyt lmanti9a."
+      },
+      "sql": "SELECT p.firstname, p.lastname, t.name FROM sales.salesperson s JOIN person.person p ON s.businessentityid = p.businessentityid JOIN sales.salesterritory t ON s.territoryid = t.territoryid",
+      "expected_rows": 14
+    },
+    {
+      "id": "aw141",
+      "difficulty": "simple",
+      "domain": "ventes",
+      "question": {
+        "fr": "Combien de commerciaux n'ont aucun territoire attribué ?",
+        "en": "How many salespeople have no territory assigned?",
+        "darija_ar": "شحال من بياع ما عندو حتى منطقة؟",
+        "darija_latn": "ch7al mn biya3 ma 3ndo 7tta manti9a?"
+      },
+      "sql": "SELECT COUNT(*) FROM sales.salesperson WHERE territoryid IS NULL",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw142",
+      "difficulty": "challenging",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel est le chiffre d'affaires cumulé mois par mois en 2024 (somme courante du montant dû) ? Donne le mois et le cumul.",
+        "en": "What is the running total of the amount due month by month in 2024? Give the month and the running total.",
+        "darija_ar": "شحال هو رقم المعاملات المتراكم شهر بشهر ف 2024 (المجموع اللي كيتزاد)؟ عطيني الشهر والمجموع المتراكم.",
+        "darija_latn": "ch7al howa raqm lmo3amalat lmotarakim chhar b chhar f 2024 (lmajmou3 li kaytzad)? 3tini chhar w lmajmou3 lmotarakim."
+      },
+      "sql": "SELECT mois, SUM(total) OVER (ORDER BY mois) AS cumul FROM (SELECT EXTRACT(MONTH FROM orderdate) AS mois, SUM(totaldue) AS total FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024 GROUP BY EXTRACT(MONTH FROM orderdate)) AS m",
+      "expected_rows": 12
+    },
+    {
+      "id": "aw143",
+      "difficulty": "moderate",
+      "domain": "ventes",
+      "question": {
+        "fr": "Quel jour de la semaine compte le plus de commandes ? Donne le numéro du jour (0 = dimanche).",
+        "en": "Which day of the week has the most orders? Give the day number (0 = Sunday).",
+        "darija_ar": "شمن نهار ف السيمانة فيه أكثر كوموندات؟ عطيني الرقم ديال النهار (0 = الحد).",
+        "darija_latn": "chmen nhar f simana fih ktar commandes? 3tini raqm dyal nhar (0 = l7dd)."
+      },
+      "sql": "SELECT EXTRACT(DOW FROM orderdate) AS jour FROM sales.salesorderheader GROUP BY EXTRACT(DOW FROM orderdate) ORDER BY COUNT(*) DESC LIMIT 1",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw144",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Quels produits ont été vendus à la fois en 2022 et en 2025 ? Donne leur nombre.",
+        "en": "How many products were sold in both 2022 and 2025?",
+        "darija_ar": "شحال من منتوج تباع ف 2022 و ف 2025 بجوج؟",
+        "darija_latn": "ch7al mn montoj tba3 f 2022 w f 2025 bjouj?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT d.productid FROM sales.salesorderdetail d JOIN sales.salesorderheader h ON d.salesorderid = h.salesorderid WHERE EXTRACT(YEAR FROM h.orderdate) IN (2022, 2025) GROUP BY d.productid HAVING COUNT(DISTINCT EXTRACT(YEAR FROM h.orderdate)) = 2) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw145",
+      "difficulty": "moderate",
+      "domain": "produits",
+      "question": {
+        "fr": "Quel est le prix unitaire moyen de vente du produit Water Bottle - 30 oz. ?",
+        "en": "What is the average selling unit price of the product Water Bottle - 30 oz.?",
+        "darija_ar": "شحال هو المعدل ديال الثمن اللي تباع بيه المنتوج Water Bottle - 30 oz.؟",
+        "darija_latn": "ch7al howa lmo3addal dyal taman li tba3 bih lmontoj Water Bottle - 30 oz.?"
+      },
+      "sql": "SELECT AVG(d.unitprice) FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid WHERE p.name = 'Water Bottle - 30 oz.'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw146",
+      "difficulty": "challenging",
+      "domain": "produits",
+      "question": {
+        "fr": "Combien de produits sont vendus en moyenne en dessous de leur prix catalogue actuel ?",
+        "en": "How many products are sold on average below their current list price?",
+        "darija_ar": "شحال من منتوج كيتباع ف المعدل بثمن تحت الثمن ديال الكاطالوݣ دابا؟",
+        "darija_latn": "ch7al mn montoj kaytba3 f lmo3addal b taman ta7t taman dyal lcatalogue daba?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT d.productid FROM sales.salesorderdetail d JOIN production.product p ON d.productid = p.productid GROUP BY d.productid, p.listprice HAVING AVG(d.unitprice) < p.listprice) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw147",
+      "difficulty": "moderate",
+      "domain": "geographie",
+      "question": {
+        "fr": "Quel est le montant total dû par groupe de territoires (Amérique du Nord, Europe, Pacifique) ?",
+        "en": "What is the total amount due per territory group (North America, Europe, Pacific)?",
+        "darija_ar": "شحال هو المجموع ديال المبلغ المستحق ف كل مجموعة ديال المناطق (أمريكا الشمالية، أوروبا، الباسيفيك)؟",
+        "darija_latn": "ch7al howa lmajmou3 dyal lmablagh lmousta7a9 f kol majmou3a dyal lmana9i9 (Amérique du Nord, Europe, Pacifique)?"
+      },
+      "sql": "SELECT t.\"group\", SUM(h.totaldue) AS total FROM sales.salesorderheader h JOIN sales.salesterritory t ON h.territoryid = t.territoryid GROUP BY t.\"group\"",
+      "expected_rows": 3
+    },
+    {
+      "id": "aw148",
+      "difficulty": "challenging",
+      "domain": "clients",
+      "question": {
+        "fr": "Combien de clients n'ont commandé qu'une seule fois ?",
+        "en": "How many customers ordered only once?",
+        "darija_ar": "شحال من كليان دار كوموند وحدة غير؟",
+        "darija_latn": "ch7al mn client dar commande wa7da ghir?"
+      },
+      "sql": "SELECT COUNT(*) FROM (SELECT customerid FROM sales.salesorderheader GROUP BY customerid HAVING COUNT(*) = 1) AS t",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw149",
+      "difficulty": "moderate",
+      "domain": "stock",
+      "question": {
+        "fr": "Combien de produits différents sont stockés dans l'emplacement Finished Goods Storage ?",
+        "en": "How many different products are stored in the Finished Goods Storage location?",
+        "darija_ar": "شحال من منتوج مختالف محطوط ف البلاصة Finished Goods Storage؟",
+        "darija_latn": "ch7al mn montoj mekhtalef m7tout f lblassa Finished Goods Storage?"
+      },
+      "sql": "SELECT COUNT(DISTINCT i.productid) FROM production.productinventory i JOIN production.location l ON i.locationid = l.locationid WHERE l.name = 'Finished Goods Storage'",
+      "expected_rows": 1
+    },
+    {
+      "id": "aw150",
+      "difficulty": "challenging",
+      "domain": "rh",
+      "question": {
+        "fr": "Combien d'employés ont été embauchés avant l'âge de 25 ans ?",
+        "en": "How many employees were hired before the age of 25?",
+        "darija_ar": "شحال من خدام تخدم قبل ما يوصل 25 عام؟",
+        "darija_latn": "ch7al mn khddam tkhddem 9bel ma ywssel 25 3am?"
+      },
+      "sql": "SELECT COUNT(*) FROM humanresources.employee WHERE hiredate < birthdate + INTERVAL '25 years'",
+      "expected_rows": 1
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+# 04 — Jeu d'évaluation multilingue FR / EN / darija
+
+> Auteurs : Hakim Abbad El Andaloussi, Achraf El Khadrissi · Date : 2026-12-05 · Chapitres du rapport : Ch4, Ch6
+
+---
+
+## 1. Objectif de la partie
+
+Les benchmarks Spider et BIRD sont **en anglais uniquement**. Ils ne disent rien de la capacité de l'agent à comprendre une question en français ou en darija, qui est pourtant la promesse d'AskData. Cette partie construit le **jeu d'évaluation propre au projet** : 150 questions métier sur la base de démonstration AdventureWorks, chacune écrite en **4 versions parallèles** (français, anglais, darija en alphabet arabe, darija en lettres latines), avec **une seule requête SQL de référence** commune aux 4 versions.
+
+Grâce à ce parallélisme, l'écart de score entre deux langues ne peut venir que de la langue : c'est la contribution originale du projet (chapitre 4 du rapport). Place dans le pipeline : aucune, c'est un outil d'évaluation, comme BIRD.
+
+## 2. Ce qui a été réalisé
+
+- **150 questions** × 4 langues = 600 formulations, dans `data/eval/askdata_multilingue_v1.json`.
+- **150 requêtes SQL de référence**, toutes exécutées et contrôlées : passage du validateur, exécution sans erreur, nombre de lignes enregistré (`expected_rows`), absence d'ex aequo pour les questions « les N premiers ».
+- Script de vérification `eval/check_eval_set.py` (contrôle du jeu sur n'importe quelle copie de la base).
+- Script d'évaluation `eval/run_askdata.py` : execution accuracy **par langue**, par difficulté, JSONL, MLflow (expérience `askdata-multilingue`).
+- Correction du rendu du schéma : les noms qui sont des **mots réservés** PostgreSQL (`group`, `primary`) sont désormais entre guillemets dans le prompt.
+- Les dossiers vides `data/eval/fr`, `en`, `darija` prévus en phase 0 sont remplacés par ce fichier unique (une question = un objet avec ses 4 versions).
+
+## 3. Fichiers créés ou modifiés
+
+```
+data/eval/
+└── askdata_multilingue_v1.json      (nouveau) 150 questions × 4 langues + SQL de référence
+eval/
+├── check_eval_set.py                (nouveau) vérifie le jeu sur la base adventureworks
+└── run_askdata.py                   (nouveau) évalue l'agent langue par langue
+src/askdata/db/schema.py             (modifié) mots réservés entre guillemets dans le schéma rendu
+tests/test_schema.py                 (modifié) test des mots réservés
+```
+
+## 4. Explication détaillée du fonctionnement
+
+### 4.1 Format d'une question
+
+```json
+{
+  "id": "aw001",
+  "difficulty": "simple",
+  "domain": "ventes",
+  "question": {
+    "fr": "Combien de commandes ont été passées en 2024 ?",
+    "en": "How many orders were placed in 2024?",
+    "darija_ar": "شحال من كوموند تدارت ف 2024؟",
+    "darija_latn": "ch7al mn commande tdart f 2024?"
+  },
+  "sql": "SELECT COUNT(*) FROM sales.salesorderheader WHERE EXTRACT(YEAR FROM orderdate) = 2024",
+  "expected_rows": 1
+}
+```
+
+### 4.2 Composition
+
+| Difficulté | Nombre | Ce qu'elle demande |
+|---|---|---|
+| simple | 47 | une table, un filtre ou une agrégation |
+| moderate | 65 | une ou deux jointures, `GROUP BY`, tri |
+| challenging | 38 | sous-requêtes, `HAVING`, fonctions de fenêtre (`RANK`, somme cumulée), pourcentages, plusieurs jointures |
+
+| Domaine | Nombre | Domaine | Nombre |
+|---|---|---|---|
+| ventes | 37 | personnes | 8 |
+| produits | 31 | géographie | 8 |
+| RH | 17 | fabrication | 5 |
+| clients | 16 | stock, paiement, promotions | 4 chacun |
+| achats | 14 | fiscalité | 2 |
+
+102 questions attendent une seule ligne de résultat (un nombre, un nom), 48 une liste ou un tableau.
+
+### 4.3 Méthode de construction (et pourquoi elle rend le jeu fiable)
+
+```mermaid
+flowchart LR
+    E[Exploration des données<br/>valeurs réelles, années, noms] --> Q[Question FR<br/>+ SQL de référence]
+    Q --> X[Exécution sur une copie<br/>d'AdventureWorks]
+    X -->|erreur, résultat vide,<br/>ex aequo| Q
+    X --> T[Traductions EN,<br/>darija arabe, darija latin]
+    T --> J[JSON + expected_rows]
+    J --> C[check_eval_set.py<br/>sur la base du projet]
+```
+
+1. **Exploration des données** : les questions s'appuient sur les valeurs réellement présentes. Par exemple, les commandes vont de mai 2022 à juin 2025 dans cette version d'AdventureWorks, les 10 territoires ont des noms connus, il y a 4 catégories de produits.
+2. **Écriture et exécution** de chaque requête de référence. Toute requête en erreur, au résultat vide ou à la réponse dégénérée (0) a été réécrite. Quatre questions de départ ont ainsi été remplacées (par exemple « commandes expédiées en retard » : 0 dans les données).
+3. **Contrôle des ex aequo** : pour chaque requête « les N premiers » (`ORDER BY … LIMIT N`), on vérifie que la N-ième et la (N+1)-ième valeur sont différentes. Sinon, deux réponses également justes existeraient et l'évaluation serait injuste. Trois questions ont été reformulées pour cette raison (par exemple « les postes les plus fréquents, ex aequo compris »).
+4. **Traductions** : anglais, darija en alphabet arabe, darija en arabizi (lettres latines avec les chiffres 3 = ع, 7 = ح, 9 = ق). On garde le vocabulaire réellement utilisé au Maroc en entreprise, y compris les mots empruntés au français (« كوموند / commande », « client », « catégorie »).
+5. **Vérification finale** : `check_eval_set.py` rejoue tout le jeu.
+
+### 4.4 Évaluation (`eval/run_askdata.py`)
+
+Pour chaque question et chaque langue demandée, l'agent reçoit la formulation dans cette langue. La requête de référence est exécutée **une seule fois** par question (cache), et le résultat est comparé exactement comme pour BIRD (`run_bird.results_match` : ensembles de lignes, arrondi à 4 décimales). Les métriques sont calculées **par langue** avec la même fonction que BIRD (`run_bird.compute_metrics`), ce qui rend les deux évaluations comparables.
+
+## 5. Concepts techniques expliqués
+
+**Jeu parallèle.** Les mêmes questions dans plusieurs langues, avec la même réponse attendue. C'est la seule façon de mesurer l'effet de la langue seule : avec des questions différentes par langue, on mesurerait aussi la difficulté des questions.
+
+**Darija et arabizi.** La darija est l'arabe dialectal marocain. À l'écrit, elle s'écrit soit en alphabet arabe, soit en lettres latines avec des chiffres pour les sons absents du français (*arabizi* : « ch7al » = « combien »). Les deux écritures coexistent sur les téléphones et dans les messageries : l'agent doit comprendre les deux.
+
+**Ex aequo.** Deux éléments à égalité au rang N d'un classement. Une question « donne les 3 premiers » n'a alors pas de réponse unique.
+
+**Requête de référence (gold).** La requête considérée comme juste. L'agent n'a pas à l'écrire à l'identique : seul le **résultat** compte (execution accuracy).
+
+## 6. Choix techniques et alternatives écartées
+
+| Choix | Pourquoi | Alternatives écartées |
+|---|---|---|
+| Un fichier JSON unique, une question = 4 versions | Garantit le parallélisme : impossible d'avoir une version sans les autres | Un fichier par langue (prévu en phase 0) : risque de désalignement entre fichiers |
+| AdventureWorks comme base | Base d'entreprise réaliste déjà chargée, 5 domaines métier | Base sectorielle inventée : temps de construction, données moins crédibles |
+| Requêtes vérifiées par exécution, pas seulement relues | Une requête « qui a l'air juste » peut renvoyer un résultat vide ou dégénéré | Relecture seule : erreurs invisibles |
+| Nombre de lignes attendu stocké | Détecte immédiatement une base différente ou une requête modifiée | Stocker tout le résultat : fichier lourd, et les valeurs exactes sont recalculées à chaque évaluation |
+| Darija dans les deux écritures | Usage réel au Maroc | Une seule écriture : ne représente qu'une partie des utilisateurs |
+| Mots réservés entre guillemets dans le schéma | La colonne `group` de `sales.salesterritory` écrite sans guillemets donne une erreur de syntaxe | Laisser le LLM s'en rendre compte : erreur évitable |
+
+## 7. Comment lancer et tester
+
+```bash
+# Vérifier le jeu sur la base du projet (attendu : « [ok] aucun problème »)
+uv run python eval/check_eval_set.py
+
+# Essai rapide : 10 questions en français
+uv run python eval/run_askdata.py --agent graph --langs fr --limit 10
+
+# Évaluation complète, en deux runs (≈ 1 à 2 h chacun selon la machine)
+uv run python eval/run_askdata.py --agent graph --langs fr en
+uv run python eval/run_askdata.py --agent graph --langs darija_ar darija_latn
+
+# Reprendre un run interrompu
+uv run python eval/run_askdata.py --resume eval/results/<fichier>.jsonl --langs fr en
+```
+
+## 8. Résultats obtenus
+
+Construction et contrôle du jeu (exécutés le 2026-12-05) :
+
+- 150 questions, 4 versions chacune, aucun identifiant en double ;
+- les 150 requêtes de référence passent le validateur et s'exécutent sans erreur ; `check_eval_set.py` → `aucun problème` ;
+- répartition : 47 simples, 65 moyennes, 38 difficiles ; 12 domaines.
+
+Contrôle effectué sur une copie d'AdventureWorks reconstruite à partir des **mêmes fichiers sources** que la base du projet (mêmes comptes : 68 tables, 31 465 commandes, 121 317 lignes de commande, 19 820 clients). À relancer sur la base du projet avec `check_eval_set.py` (section 7).
+
+Scores de l'agent par langue : **RESULTATS_A_COMPLETER** après les runs de la section 7.
+
+## 9. Problèmes rencontrés et solutions
+
+| Problème | Solution |
+|---|---|
+| Questions sans intérêt car toujours 0 dans les données (commandes en retard, commentaires de commande, clients présents les 4 années, produits vendus au-dessus du prix catalogue) | Remplacées par des questions aux résultats non nuls, vérifiés |
+| Ex aequo dans des « top N » (commande la plus longue, poste le plus fréquent, client au plus grand nombre de commandes) | Reformulées : valeur maximale, « ex aequo compris », ou critère unique (montant dépensé) |
+| La colonne `group` (mot réservé) apparaissait sans guillemets dans le schéma envoyé au LLM | `quote_ident` met désormais entre guillemets les mots réservés de PostgreSQL ; test ajouté |
+| Copie de contrôle sans les extensions `uuid-ossp`, `tablefunc` ni le support XML | Colonnes XML chargées en texte et vues XML ignorées ; aucune question n'utilise ces colonnes ni ces vues |
+
+## 10. Limites connues et prochaines étapes
+
+- Les questions ont été rédigées par l'équipe du projet : elles peuvent être plus « propres » que de vraies questions d'utilisateurs (fautes, abréviations, mélange de langues).
+- La **darija écrite n'est pas standardisée** : les deux membres du binôme, locuteurs natifs, doivent relire les 300 formulations en darija et corriger les tournures peu naturelles (le format JSON permet de le faire sans toucher au SQL).
+- Une seule base (AdventureWorks) : une deuxième base sectorielle est prévue pour la démonstration multi-secteurs.
+- Prochaines étapes : lancer les évaluations par langue, puis comparer « génération directe » et « traduction préalable en français » pour la darija (expérience prévue au cahier des charges).
+
+## 11. Lien avec le rapport
+
+- **Ch4 Données** : construction du jeu (4.3), format (4.1), composition (4.2), choix (section 6). C'est la contribution originale du projet.
+- **Ch6 Évaluation** : tableau des scores par langue et par difficulté, écart français / anglais / darija.
+
+Captures d'écran à faire (à ranger dans `docs/rapport/captures/`) :
+
+| Fichier | Contenu |
+|---|---|
+| `ch4_jeu_multilingue_exemple.png` | Une question avec ses 4 versions et son SQL (extrait du JSON) |
+| `ch4_check_eval_set.png` | Sortie de `eval/check_eval_set.py` (« aucun problème ») |
+| `ch6_scores_par_langue.png` | Tableau final de `eval/run_askdata.py` |

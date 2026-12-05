@@ -68,3 +68,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : section system obligatoire dans le chargeur de prompts (rendue facultative) ; tests sans LLM ni base (dépendances injectables).
 - Résultats / chiffres : 53 tests OK hors base, ruff OK ; scores BIRD à mesurer (runs a1 et a3).
 - Captures à faire : ch5_streamlit_autocorrection ; ch5_cli_autocorrection ; ch6_bird_v2_a1 ; ch6_bird_v2_a3.
+
+## [2026-12-05] Jeu d'évaluation multilingue FR / EN / darija
+- Auteur : Achraf
+- Chapitre du rapport : Ch4, Ch6
+- Documentation : documentation/04_jeu-evaluation-multilingue.md
+- Réalisé : 150 questions sur AdventureWorks × 4 versions (fr, en, darija arabe, darija latin) avec une requête de référence commune ; chaque requête exécutée et contrôlée (validateur, erreurs, résultat non vide, ex aequo) ; `eval/check_eval_set.py` ; `eval/run_askdata.py` (EX par langue et par difficulté, MLflow `askdata-multilingue`) ; mots réservés entre guillemets dans le schéma rendu.
+- Décisions et justification : fichier JSON unique (parallélisme garanti) au lieu d'un dossier par langue ; nombre de lignes attendu stocké pour détecter une base différente ; darija dans les deux écritures (usage réel).
+- Problèmes rencontrés et solutions : 4 questions au résultat toujours nul remplacées ; 3 questions avec ex aequo reformulées ; colonne `group` non guillemetée dans le schéma (corrigé).
+- Résultats / chiffres : 150 questions (47 simples, 65 moyennes, 38 difficiles ; 12 domaines) ; 150/150 requêtes valides et exécutables ; scores par langue à mesurer.
+- Captures à faire : ch4_jeu_multilingue_exemple ; ch4_check_eval_set ; ch6_scores_par_langue.

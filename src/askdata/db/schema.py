@@ -14,6 +14,17 @@ from pydantic import BaseModel, Field
 
 SYSTEM_SCHEMAS = ("pg_catalog", "information_schema", "pg_toast")
 _SIMPLE_IDENT = re.compile(r"^[a-z_][a-z0-9_]*$")
+# Mots réservés de PostgreSQL : un identifiant qui porte ce nom (ex. la colonne "group" de
+# sales.salesterritory) doit être entre guillemets, sinon la requête est invalide.
+RESERVED_WORDS = frozenset("""
+all analyse analyze and any array as asc asymmetric both case cast check collate column
+constraint create current_catalog current_date current_role current_time current_timestamp
+current_user default deferrable desc distinct do else end except false fetch for foreign from
+grant group having in initially intersect into lateral leading limit localtime localtimestamp
+not null offset on only or order placing primary references returning select session_user
+some symmetric system_user table then to trailing true union unique user using variadic when
+where window with
+""".split())
 _TYPE_ALIASES = {
     "character varying": "varchar",
     "timestamp without time zone": "timestamp",
@@ -132,7 +143,9 @@ def extract_schema(conn: psycopg.Connection, schemas: list[str] | None = None) -
 
 def quote_ident(name: str) -> str:
     """Ajoute des guillemets seulement si PostgreSQL l'exige (majuscules, espaces, etc.)."""
-    return name if _SIMPLE_IDENT.match(name) else '"' + name.replace('"', '""') + '"'
+    if _SIMPLE_IDENT.match(name) and name not in RESERVED_WORDS:
+        return name
+    return '"' + name.replace('"', '""') + '"'
 
 
 def short_type(pg_type: str) -> str:
