@@ -69,6 +69,12 @@ def _norm_value(v: Any) -> Any:
         if math.isnan(f):
             return "NaN"
         return round(f, FLOAT_DECIMALS)
+    # Colonnes tableau (ARRAY_AGG, STRING_TO_ARRAY...) ou JSON : psycopg renvoie list / dict,
+    # non hachables ; on les convertit pour pouvoir les mettre dans un ensemble.
+    if isinstance(v, (list, tuple)):
+        return tuple(_norm_value(x) for x in v)
+    if isinstance(v, dict):
+        return tuple(sorted((k, _norm_value(x)) for k, x in v.items()))
     return v
 
 

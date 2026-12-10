@@ -195,7 +195,67 @@ $ ruff check src eval tests scripts
 All checks passed!
 ```
 
-Scores BIRD mini-dev : **RESULTATS_A_COMPLETER** après les deux runs de la section 7 (tableau d'ablations : baseline 42,8 % ; prompt v2 seul ; prompt v2 + correction ; nombre de questions corrigées et justes ; latence).
+### Scores BIRD mini-dev (500 questions, qwen2.5-coder:7b, evidence fournie)
+
+Runs exécutés le 5 et le 6 décembre 2026 sur la machine de développement (fichiers `eval/results/*.summary.json`, runs MLflow indiqués).
+
+| Configuration | EX | simple (148) | moderate (250) | challenging (102) | SQL exécutable | erreurs d'exécution | Run MLflow |
+|---|---|---|---|---|---|---|---|
+| Baseline (prompt v1, partie 01) | 42,8 % | 58,8 % | 38,8 % | 29,4 % | 81,2 % | 92 | `d85f979d…` |
+| Agent v2, 1 essai (`--max-attempts 1`) | 43,8 % | 60,1 % | 39,6 % | 30,4 % | 81,8 % | 87 | `01c5d693…` |
+| **Agent v2, 3 essais (`--max-attempts 3`)** | **47,4 %** | **62,2 %** | **44,0 %** | **34,3 %** | **93,6 %** | **31** | `fd93cb95…` |
+
+Lecture du tableau :
+
+- **Prompt v2 seul : +1,0 point** (17 questions gagnées, 12 perdues par rapport à la baseline). Ce run inclut aussi les mots réservés entre guillemets (partie 04), qui débloquent la table `order` de la base `financial`.
+- **Auto-correction : +3,6 points** (18 questions gagnées, **0 perdue** par rapport au run à 1 essai). Sur 495 questions sur 500, la première tentative est identique au run à 1 essai (température 0) : la différence vient bien de la boucle.
+- Total : **+4,6 points** par rapport à la baseline (34 gagnées, 11 perdues).
+
+Détail de la boucle (run à 3 essais) :
+
+| Indicateur | Valeur |
+|---|---|
+| Questions terminées en une seule tentative | 410 |
+| Questions avec 2 tentatives / 3 tentatives | 49 / 41 |
+| Nombre moyen de tentatives | 1,26 |
+| Questions corrigées (≥ 2 tentatives) | 90 |
+| … dont SQL finalement exécuté | 58 |
+| … dont **réponse juste** | **18** |
+| Latence médiane / p95 | 9,4 s / 38,7 s (1 essai : 12,7 s / 25,3 s) |
+| Tokens de prompt moyens / max | 1 260 / 6 464 (la conversation s'allonge à chaque correction) |
+
+La médiane ne bouge pas (la plupart des questions ne passent qu'une fois dans la boucle) ; le p95 augmente parce que les questions corrigées font deux ou trois appels au LLM. La différence de médiane entre les deux runs (12,7 s contre 9,4 s) vient de la charge de la machine, pas de l'agent.
+
+Scores par base (baseline → 1 essai → 3 essais) :
+
+| Base | Baseline | 1 essai | 3 essais |
+|---|---|---|---|
+| superhero | 73,1 % | 78,8 % | 78,8 % |
+| student_club | 66,7 % | 66,7 % | 72,9 % |
+| european_football_2 | 41,2 % | 41,2 % | **51,0 %** |
+| card_games | 44,2 % | 50,0 % | 50,0 % |
+| debit_card_specializing | 50,0 % | 46,7 % | 50,0 % |
+| codebase_community | 38,8 % | 44,9 % | 46,9 % |
+| formula_1 | 36,4 % | 33,3 % | 36,4 % |
+| thrombosis_prediction | 28,0 % | 30,0 % | 34,0 % |
+| california_schools | 33,3 % | 33,3 % | 33,3 % |
+| toxicology | 35,0 % | 30,0 % | 32,5 % |
+| financial | 13,3 % | 13,3 % | **23,3 %** |
+
+### Analyse d'erreurs du run à 3 essais (`eval/analyze_errors.py`)
+
+| | Baseline | Agent v2, 3 essais |
+|---|---|---|
+| Échecs techniques | 94 | **32** (dont 18 colonnes inexistantes, 6 fonctions) |
+| Erreurs de sens | 192 | **231** |
+| … résultat vide | 36 | 42 |
+| … mêmes colonnes, valeurs différentes | 93 | 117 |
+| … colonnes en trop | 30 | 33 |
+| Plafond « seulement les colonnes demandées » | +15 | +16 |
+
+Conclusion importante pour la suite : la boucle transforme deux tiers des échecs techniques en requêtes qui s'exécutent, mais **la plupart deviennent des erreurs de sens** (58 corrigées et exécutées, 18 justes). Corriger la syntaxe ne suffit pas quand le modèle ne sait pas quelle colonne ou quelle valeur utiliser : c'est la cible de l'enrichissement du schéma (partie 05) et des exemples dynamiques.
+
+Remarque : le fichier PostgreSQL de BIRD mini-dev contient deux questions en double (identifiants 137 et 138, base `financial`) ; elles comptent deux fois dans les 500, comme dans tous nos runs, ce qui garde les comparaisons cohérentes.
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -204,11 +264,14 @@ Scores BIRD mini-dev : **RESULTATS_A_COMPLETER** après les deux runs de la sect
 | Le chargeur de prompts exigeait une section `system`, inutile pour le prompt de correction | Section `system` rendue facultative ; les prompts existants ne changent pas |
 | Tester la boucle sans Ollama ni PostgreSQL | LLM et exécuteur injectables ; faux LLM qui renvoie une suite de réponses prévues |
 | Mesurer séparément le prompt et la boucle | `--max-attempts 1` = prompt v2 sans boucle |
+| Le run à 3 essais s'est arrêté à la question 231 sur `TypeError: unhashable type: 'list'` : le modèle avait écrit un `ARRAY_AGG`, psycopg renvoie alors une liste Python que le comparateur ne savait pas mettre dans un ensemble | `_norm_value` (eval/run_bird.py) convertit les listes et objets JSON en tuples ; reprise avec `--resume`, sans refaire les 230 questions déjà évaluées |
+| Run interrompu plusieurs fois (extinction du PC) | Arrêt par Ctrl+C puis `--resume <fichier>.jsonl` avec les mêmes options ; chaque question est écrite dès qu'elle est finie. La durée enregistrée (2 375 s) ne compte que la dernière session, car les sessions arrêtées par Ctrl+C n'écrivent pas de résumé |
 
 ## 10. Limites connues et prochaines étapes
 
 - La correction ne traite que les erreurs **visibles** (refus, erreur PostgreSQL). Les **erreurs de sens** (38,4 % de la baseline : mauvaise jointure, mauvaise valeur) ne déclenchent rien : elles seront visées par l'enrichissement du schéma (descriptions et valeurs de colonnes) puis par les exemples dynamiques.
-- Chaque correction ajoute un appel au LLM : la latence augmente pour les questions corrigées (à mesurer).
+- Chaque correction ajoute un appel au LLM : médiane inchangée (9,4 s) mais p95 de 25 s à 39 s.
+- 40 des 58 requêtes « réparées » s'exécutent mais donnent une réponse fausse : la boucle ne voit pas les erreurs de sens.
 - Le modèle peut « réparer » une requête en changeant aussi sa logique ; l'analyse d'erreurs du nouveau run dira si des réponses justes deviennent fausses.
 
 Prochaine étape : **2c — enrichissement du schéma** (descriptions de colonnes fournies par BIRD, valeurs d'exemple des colonnes texte).
