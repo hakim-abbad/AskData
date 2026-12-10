@@ -1,0 +1,15 @@
+# Modèle fine-tuné AskData pour Ollama.
+# Placer le fichier .gguf exporté par le notebook Colab dans training/outputs/, puis :
+#   ollama create askdata-sql -f Modelfile
+FROM ./outputs/askdata-qwen2.5-coder-7b-lora.Q4_K_M.gguf
+
+# Même réglages que le modèle de base utilisé par l'agent
+PARAMETER num_ctx 16384
+PARAMETER temperature 0
+PARAMETER stop <|im_end|>
+
+# Gabarit de conversation Qwen2.5 (ChatML), identique à celui de l'entraînement
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""

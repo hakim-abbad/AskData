@@ -88,3 +88,24 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : prompt × 2,6 au premier essai (filtres → +45 %) ; CSV BIRD avec BOM et encodages variables.
 - Résultats / chiffres : AdventureWorks 32 commentaires gardés / 359, 65 colonnes avec valeurs, 0,49 s, 26 308 caractères (18 138 sans) ; BIRD 610 / 799 colonnes décrites ; 60 tests OK hors base ; scores à mesurer.
 - Captures à faire : ch5_prompt_enrichi.
+
+## [2026-12-10] Évaluation BIRD de l'agent v2 (1 et 3 essais)
+- Auteur : Hakim
+- Chapitre du rapport : Ch6
+- Documentation : documentation/03_agent-v2-auto-correction.md (section 8)
+- Réalisé : runs BIRD mini-dev `--max-attempts 1` et `--max-attempts 3` (500 questions chacun), analyse d'erreurs du run à 3 essais, comparaison question par question avec la baseline ; correction du comparateur de résultats pour les colonnes tableau (`ARRAY_AGG`).
+- Décisions et justification : run à 1 essai pour isoler l'effet du prompt de celui de la boucle (première tentative identique sur 495/500 questions grâce à la température 0) ; reprise par `--resume` après interruption plutôt que de tout relancer.
+- Problèmes rencontrés et solutions : PostgreSQL injoignable au premier lancement (conteneur MaintiDoc sur le port 5432, arrêté) ; `TypeError: unhashable type: 'list'` à la question 231 (valeurs tableau converties en tuples) ; run interrompu par l'extinction du PC (reprise avec `--resume`).
+- Résultats / chiffres : EX 42,8 % (baseline) → 43,8 % (prompt v2) → **47,4 %** (auto-correction) ; échecs techniques 94 → 32 ; 90 questions corrigées, 18 devenues justes, 0 perdue ; tentatives moyennes 1,26 ; latence médiane 9,4 s, p95 38,7 s ; `financial` 13,3 % → 23,3 %. Erreurs de sens 192 → 231 : la boucle répare la syntaxe, pas le sens.
+- Captures à faire : ch6_bird_v2_a1 (résumé du run à 1 essai) ; ch6_bird_v2_a3 (résumé du run à 3 essais) ; ch6_mlflow_comparaison (les 3 runs côte à côte dans MLflow).
+
+## [2026-12-10] Fine-tuning LoRA : préparation sur Colab
+- Auteur : Achraf
+- Chapitre du rapport : Ch5.5, Ch6
+- Documentation : documentation/06_fine-tuning-lora-colab.md
+- Réalisé : `training/prepare_dataset.py` (Spider train → conversations au format de l'agent, SQL converti en PostgreSQL) ; notebook `training/finetune_lora_colab.ipynb` (QLoRA 4 bits avec Unsloth, perte sur la réponse seule, export GGUF Q4_K_M) ; `training/Modelfile` pour Ollama ; `training/data/` et `training/outputs/` exclus de Git.
+- Décisions et justification : entraînement sur Colab (GPU local de 4 Go insuffisant) ; Spider train seulement pour éviter toute fuite vers les jeux d'évaluation ; même modèle de base et même quantification que le modèle actuel pour une comparaison directe.
+- Problèmes rencontrés et solutions : noms de paramètres TRL qui varient selon les versions (signalé dans le notebook) ; nom du GGUF exporté variable (copie sous un nom fixe).
+- Résultats / chiffres : 8 659 questions converties, 0 écartée ; 8 227 exemples d'entraînement, 432 de validation ; conversation moyenne 2 781 caractères, maximum 8 201 (bien sous la limite de 4 096 tokens). Entraînement pas encore lancé.
+- Captures à faire : ch5_colab_entrainement ; ch5_colab_export ; ch6_bird_finetune.
+
