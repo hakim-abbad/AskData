@@ -24,6 +24,7 @@ class Settings(BaseModel):
     pg_reader_password: str = ""
     pg_db: str = "adventureworks"
     bird_db: str = "bird_minidev"
+    rag_db: str = "askdata_rag"          # banque d'exemples (pgvector), lecture seule aussi
     statement_timeout_s: int = 30
     row_limit: int = 1000
 
@@ -35,6 +36,10 @@ class Settings(BaseModel):
     llm_num_ctx: int = 16384
     llm_max_tokens: int = 1024
     llm_timeout_s: int = 600
+
+    # --- Exemples dynamiques (RAG) ---
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    n_examples: int = 3                  # exemples ajoutés au prompt (0 = désactivé)
 
     # --- Suivi d'expériences ---
     mlflow_tracking_uri: str = "sqlite:///mlflow.db"
@@ -53,6 +58,9 @@ def get_settings() -> Settings:
         pg_reader_password=e("ASKDATA_READER_PASSWORD", s.pg_reader_password),
         pg_db=e("ASKDATA_DB", s.pg_db),
         bird_db=e("BIRD_DB", s.bird_db),
+        rag_db=e("RAG_DB", s.rag_db),
+        embedding_model=e("EMBEDDING_MODEL", s.embedding_model),
+        n_examples=int(e("N_EXAMPLES", s.n_examples)),
         statement_timeout_s=int(e("SQL_STATEMENT_TIMEOUT_S", s.statement_timeout_s)),
         row_limit=int(e("SQL_ROW_LIMIT", s.row_limit)),
         llm_model=e("LLM_MODEL", s.llm_model),

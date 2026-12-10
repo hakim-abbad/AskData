@@ -16,7 +16,11 @@ import json
 import sys
 
 from askdata.agent.factory import AGENTS, DEFAULT_AGENT, make_agent
-from askdata.agent.graph import DEFAULT_MAX_ATTEMPTS, ENRICHED_PROMPT_VERSION
+from askdata.agent.graph import (
+    DEFAULT_MAX_ATTEMPTS,
+    ENRICHED_PROMPT_VERSION,
+    EXAMPLES_PROMPT_VERSION,
+)
 
 
 def _fmt(v) -> str:
@@ -51,9 +55,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--agent", choices=AGENTS, default=DEFAULT_AGENT)
     p.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS)
     p.add_argument("--enrich", action="store_true")
+    p.add_argument("--examples", type=int, default=0,
+                   help="N exemples dynamiques (banque pgvector, prompt v4)")
     args = p.parse_args(argv)
 
     extra = {"enrich": True, "prompt_version": ENRICHED_PROMPT_VERSION} if args.enrich else {}
+    retriever = None
+    if args.examples:
+        from askdata.rag import ExampleRetriever
+
+        retriever = ExampleRetriever()
+        extra |= {"examples": retriever, "n_examples": args.examples,
+                  "prompt_version": EXAMPLES_PROMPT_VERSION}
     with make_agent(args.agent, max_attempts=args.max_attempts, **extra) as agent:
         if args.show_prompt:
             for m in agent.build_messages(args.question):
@@ -61,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[schéma : {len(agent.schema.tables)} tables, "
                   f"{len(agent.schema_text):,} caractères]\n")
         result = agent.run(args.question)
+    if retriever is not None:
+        retriever.close()
 
     if args.json:
         print(json.dumps(result.model_dump(mode="json"), ensure_ascii=False, indent=2,

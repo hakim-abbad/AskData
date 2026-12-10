@@ -19,6 +19,7 @@ Usage :
   uv run python eval/run_bird.py --agent graph --max-attempts 1   # prompt v2 sans correction
   uv run python eval/run_bird.py --agent graph --max-attempts 3   # agent v2 avec correction
   uv run python eval/run_bird.py --agent graph --enrich           # + schéma enrichi (v3)
+  uv run python eval/run_bird.py --agent graph --enrich --examples 3   # + exemples (v4)
 """
 
 from __future__ import annotations
@@ -39,7 +40,11 @@ from typing import Any
 
 from askdata.agent.baseline import PROMPT_VERSION, BaselineAgent
 from askdata.agent.factory import AGENTS, make_agent
-from askdata.agent.graph import ENRICHED_PROMPT_VERSION, REPAIR_PROMPT_VERSION
+from askdata.agent.graph import (
+    ENRICHED_PROMPT_VERSION,
+    EXAMPLES_PROMPT_VERSION,
+    REPAIR_PROMPT_VERSION,
+)
 from askdata.agent.graph import PROMPT_VERSION as GRAPH_PROMPT_VERSION
 from askdata.agent.prompts import load_prompt
 from askdata.config import ROOT, get_settings
@@ -133,6 +138,8 @@ def compute_metrics(records: list[dict]) -> dict[str, float]:
     m["attempts_mean"] = statistics.fmean(attempts)
     m["n_repaired"] = sum(a > 1 for a in attempts)
     m["n_repaired_correct"] = sum(r.get("attempts", 1) > 1 and r["correct"] for r in records)
+    if any("examples" in r for r in records):  # exemples dynamiques réellement ajoutés
+        m["examples_mean"] = statistics.fmean(len(r.get("examples") or []) for r in records)
     toks = [r["prompt_tokens"] for r in records if r.get("prompt_tokens")]
     if toks:
         m["prompt_tokens_mean"] = statistics.fmean(toks)
@@ -188,7 +195,7 @@ def evaluate_question(item: dict, agent: BaselineAgent, conn, row_limit: int,
         "db_latency_s": res.db_latency_s, "gold_latency_s": gold.latency_s,
         "prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
         "raw_llm_output": res.raw_llm_output,
-        "attempts": res.attempts, "trace": res.trace,
+        "attempts": res.attempts, "trace": res.trace, "examples": res.examples,
     }
 
 
@@ -215,10 +222,12 @@ def log_mlflow(args, settings, metrics: dict, out: Path, summary_path: Path,
         mlflow.create_experiment(EXPERIMENT, artifact_location=(ROOT / "mlruns").as_uri())
     mlflow.set_experiment(EXPERIMENT)
     label = ("baseline" if args.agent == "baseline" else
-             f"graph-a{args.max_attempts}" + ("-enr" if args.enrich else ""))
+             f"graph-a{args.max_attempts}" + ("-enr" if args.enrich else "")
+             + (f"-ex{args.examples}" if args.examples else ""))
     n = int(metrics["n_questions"])
     run_name = f"{label}-{model.split('/')[-1]}-{args.prompt_version}-n{n}"
     phase = ("1-baseline" if args.agent == "baseline" else
+             "2d-exemples-dynamiques" if args.examples else
              "2c-schema-enrichi" if args.enrich else "2b-auto-correction")
     with mlflow.start_run(run_name=run_name):
         mlflow.set_tags({"phase": phase, "dataset": "bird-minidev-postgresql",
@@ -226,7 +235,8 @@ def log_mlflow(args, settings, metrics: dict, out: Path, summary_path: Path,
         mlflow.log_params({
             "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
             "max_attempts": args.max_attempts if args.agent == "graph" else 1,
-            "enrich": args.enrich,
+            "enrich": args.enrich, "n_examples": args.examples,
+            "embedding_model": settings.embedding_model if args.examples else "",
             "use_evidence": not args.no_evidence, "schema": "full schema of db_id",
             "limit": args.limit, "db_ids": ",".join(args.db_ids or []) or "all",
             "row_limit": args.row_limit, "statement_timeout_s": settings.statement_timeout_s,
@@ -259,6 +269,8 @@ def main() -> int:
                    help="défaut : baseline_v1 (baseline), agent_v2 (graph), agent_v3 (--enrich)")
     p.add_argument("--enrich", action="store_true",
                    help="agent graph : descriptions BIRD + valeurs réelles des colonnes")
+    p.add_argument("--examples", type=int, default=0,
+                   help="agent graph : N exemples dynamiques (banque pgvector, prompt v4)")
     p.add_argument("--no-evidence", action="store_true", help="ne pas fournir le champ evidence")
     p.add_argument("--row-limit", type=int, default=100_000,
                    help="lignes max lues par requête (prédite et gold)")
@@ -266,10 +278,11 @@ def main() -> int:
     p.add_argument("--no-mlflow", action="store_true")
     args = p.parse_args()
 
-    if args.enrich and args.agent != "graph":
-        p.error("--enrich demande --agent graph")
+    if (args.enrich or args.examples) and args.agent != "graph":
+        p.error("--enrich et --examples demandent --agent graph")
     if args.prompt_version is None:
         args.prompt_version = (PROMPT_VERSION if args.agent == "baseline" else
+                               EXAMPLES_PROMPT_VERSION if args.examples else
                                ENRICHED_PROMPT_VERSION if args.enrich else GRAPH_PROMPT_VERSION)
     settings = get_settings()
     model = args.model or settings.llm_model
@@ -290,6 +303,7 @@ def main() -> int:
         tag = args.prompt_version
         if args.agent == "graph":
             tag += f"-a{args.max_attempts}" + ("-enr" if args.enrich else "")
+            tag += f"-ex{args.examples}" if args.examples else ""
         name = f"bird_minidev_{slug}_{tag}_n{len(items)}_{started}.jsonl"
         out = RESULTS_DIR / name
         done = set()
@@ -304,6 +318,13 @@ def main() -> int:
         by_db[it["db_id"]].append(it)
     agents: dict[str, BaselineAgent] = {}
     conns = {}
+    retriever = None
+    if args.examples:  # une seule banque et un seul modèle d'embeddings pour toutes les bases
+        from askdata.rag import ExampleRetriever
+
+        retriever = ExampleRetriever(settings)
+        print(f"Exemples dynamiques : {args.examples} par question, banque de "
+              f"{retriever.size} exemples ({retriever.bank_model})")
     t_start = time.perf_counter()
     n_done = n_ok = 0
     try:
@@ -315,6 +336,8 @@ def main() -> int:
                     extra = ({"enrich": True,
                               "descriptions_dir": DESCRIPTIONS / db / "database_description"}
                              if args.enrich else {})
+                    if retriever is not None:
+                        extra |= {"examples": retriever, "n_examples": args.examples}
                     agents[db] = make_agent(args.agent, max_attempts=args.max_attempts,
                                             schemas=[db], qualify=False, conn=conns[db], **extra,
                                             settings=settings, model=model,
@@ -338,6 +361,8 @@ def main() -> int:
     finally:
         for c in conns.values():
             c.close()
+        if retriever is not None:
+            retriever.close()
 
     wall = time.perf_counter() - t_start
     records = [json.loads(line) for line in out.read_text("utf-8").splitlines() if line.strip()]
@@ -355,7 +380,8 @@ def main() -> int:
     summary_path.write_text(json.dumps({
         "model": model, "prompt_version": args.prompt_version, "agent": args.agent,
         "max_attempts": args.max_attempts if args.agent == "graph" else 1,
-        "enrich": args.enrich, "use_evidence": not args.no_evidence, "predictions": out.name,
+        "enrich": args.enrich, "n_examples": args.examples,
+        "use_evidence": not args.no_evidence, "predictions": out.name,
         "metrics": metrics,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Prédictions : {out.relative_to(ROOT)}\nRésumé      : {summary_path.relative_to(ROOT)}")

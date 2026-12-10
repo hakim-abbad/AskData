@@ -28,12 +28,10 @@ import random
 import sys
 from collections import Counter
 
-import sqlglot
-from sqlglot import exp
-
 from askdata.agent.prompts import load_prompt
 from askdata.config import ROOT
 from askdata.db.schema import Column, DatabaseSchema, ForeignKey, Table, render_schema
+from askdata.rag.spider import to_postgres
 
 SPIDER = ROOT / "data" / "raw" / "spider" / "spider_data"
 OUT_DIR = ROOT / "training" / "data"
@@ -60,24 +58,6 @@ def spider_schema(db: dict) -> DatabaseSchema:
         tables[ts].foreign_keys.append(ForeignKey(columns=[cs.lower()], ref_schema=db["db_id"],
                                                   ref_table=tnames[td], ref_columns=[cd.lower()]))
     return DatabaseSchema(database=db["db_id"], tables=tables)
-
-
-def to_postgres(sql: str) -> str | None:
-    """SQLite (Spider) -> PostgreSQL, identifiants non quotés mis en minuscules."""
-    try:
-        tree = sqlglot.parse_one(sql, read="sqlite")
-    except sqlglot.errors.ParseError:
-        return None
-
-    def lower(node: exp.Expression) -> exp.Expression:
-        if isinstance(node, exp.Identifier) and not node.quoted:
-            node.set("this", node.this.lower())
-        return node
-
-    try:
-        return tree.transform(lower).sql(dialect="postgres")
-    except Exception:  # fonction sans équivalent : on écarte l'exemple
-        return None
 
 
 def main() -> int:

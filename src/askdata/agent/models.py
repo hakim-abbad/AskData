@@ -34,3 +34,4 @@ class AgentResult(BaseModel):
     completion_tokens: int | None = None
     attempts: int = 1                  # nombre d'appels de génération (1 = sans correction)
     trace: list[dict[str, Any]] = Field(default_factory=list)  # une entrée par tentative
+    examples: list[dict[str, Any]] = Field(default_factory=list)  # exemples ajoutés au prompt

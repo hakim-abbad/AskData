@@ -119,3 +119,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : BIRD 47,4 % → **50,6 %** avec enrichissement (moderate 44,0 → 49,2 %, challenging 34,3 → 37,3 %) ; résultats vides 42 → 31 ; corrections réussies 18 → 27 ; ≈ 2 590 tokens par appel contre ≈ 910. Jeu multilingue : **français 60,0 %, anglais 66,0 %** (difficiles 23,7 % contre 39,5 %) ; 83 questions justes dans les deux langues, 44 fausses dans les deux ; ≈ 7 070 tokens par appel sur AdventureWorks.
 - Captures à faire : ch6_bird_enrichi (résumé du run) ; ch6_scores_fr_en (résumé du run multilingue) ; ch6_mlflow_ablations (les runs BIRD côte à côte).
 
+## [2026-12-11] Phase 2d — Exemples dynamiques (pgvector)
+- Auteur : Hakim
+- Chapitre du rapport : Ch2, Ch3, Ch5.2, Ch6
+- Documentation : documentation/07_exemples-dynamiques.md
+- Réalisé : package `rag/` (encodeur multilingue, conversion Spider, recherche pgvector) ; `scripts/build_example_bank.py` (base `askdata_rag`, table `examples`, index HNSW, droits lecteur, vérification) ; prompt `agent_v4` ; option `--examples` (CLI, run_bird, run_askdata) ; panneau « Exemples similaires » dans Streamlit ; 6 tests.
+- Décisions et justification : banque Spider train uniquement (aucune fuite vers BIRD ni le jeu multilingue) ; similarité des questions avec `multilingual-e5-small` (multilingue, < 500 Mo) ; base dédiée pour ne pas polluer le schéma métier ; 3 exemples pour limiter la taille du prompt.
+- Problèmes rencontrés et solutions : 2 848 requêtes Spider (33 %) avec des chaînes entre guillemets doubles, traduites en noms de colonnes PostgreSQL → conversion corrigée et jeu de fine-tuning regénéré ; création de l'extension réservée au super-utilisateur selon la version → repli sur `docker exec`.
+- Résultats / chiffres : 8 604 exemples (55 doublons, 0 conversion impossible) ; chaîne complète vérifiée sur PostgreSQL 16 + pgvector avec un encodeur de test (recherche 1-2 ms, écriture refusée au lecteur) ; 66 tests OK, ruff OK ; scores BIRD et multilingue à mesurer.
+- Captures à faire : ch5_build_example_bank ; ch5_streamlit_exemples ; ch6_bird_exemples.
+

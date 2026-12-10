@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from askdata.agent.factory import make_agent
-from askdata.agent.graph import ENRICHED_PROMPT_VERSION, GraphAgent
+from askdata.agent.graph import ENRICHED_PROMPT_VERSION, EXAMPLES_PROMPT_VERSION, GraphAgent
 from askdata.config import get_settings
 
 STATUS_MESSAGES = {
@@ -33,7 +33,18 @@ st.set_page_config(page_title="AskData", page_icon="🗄️", layout="wide")
 @st.cache_resource(show_spinner="Connexion à la base et lecture du schéma...")
 def get_agent() -> GraphAgent:
     # Schéma enrichi (descriptions + valeurs réelles) : aide le modèle à choisir les bonnes
-    # colonnes et les bonnes valeurs de filtre (documentation/05)
+    # colonnes et les bonnes valeurs de filtre (documentation/05).
+    # Exemples dynamiques (documentation/07) si la banque pgvector est construite.
+    settings = get_settings()
+    if settings.n_examples > 0:
+        try:
+            from askdata.rag import ExampleRetriever
+
+            retriever = ExampleRetriever(settings)
+            return make_agent("graph", enrich=True, prompt_version=EXAMPLES_PROMPT_VERSION,
+                              examples=retriever, n_examples=settings.n_examples)
+        except Exception:  # banque absente : agent sans exemples
+            pass
     return make_agent("graph", enrich=True, prompt_version=ENRICHED_PROMPT_VERSION)
 
 
@@ -93,5 +104,11 @@ if submitted and question.strip():
                 st.code(step["sql"] or "(aucune requête)", language="sql")
                 if step["error"]:
                     st.caption(step["error"])
+    if result.examples:
+        with st.expander(f"Exemples similaires ajoutés au prompt ({len(result.examples)})"):
+            for ex in result.examples:
+                st.markdown(f"**{ex['question']}** · base Spider `{ex['db_id']}` · "
+                            f"distance {ex['distance']:.3f}")
+                st.code(ex["sql"], language="sql")
     with st.expander("Réponse brute du LLM"):
         st.text(result.raw_llm_output or "")

@@ -153,6 +153,7 @@ La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont con
 |---|---|
 | Noms de paramètres de TRL qui changent selon les versions (`max_seq_length` / `max_length`, `tokenizer` / `processing_class`) | Signalé en commentaire dans la cellule d'entraînement |
 | Nom du fichier GGUF produit par l'export variable | Le notebook cherche le fichier Q4_K_M et le copie sous un nom fixe attendu par le `Modelfile` |
+| Découvert le 11 décembre (partie 07) : un tiers des requêtes Spider (2 848) écrivent leurs chaînes entre guillemets doubles (`state = "AZ"`), que la conversion gardait telles quelles, ce qui en PostgreSQL désigne une colonne | Conversion corrigée dans `src/askdata/rag/spider.py` (partagée avec la banque d'exemples) ; `train.jsonl` et `val.jsonl` **regénérés le 11 décembre** (mêmes effectifs : 8 227 / 432). Utiliser uniquement ces fichiers sur Colab. |
 
 ## 10. Limites connues et prochaines étapes
 

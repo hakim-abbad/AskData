@@ -37,11 +37,13 @@ from askdata.db import connect, execute_query, extract_schema, render_schema
 from askdata.db.enrichment import enrich_schema
 from askdata.db.executor import ExecutionResult
 from askdata.db.schema import DatabaseSchema
+from askdata.rag.examples import Example, format_examples
 from askdata.tools.error_hints import repair_hints
 from askdata.tools.sql_validator import validate_sql
 
 PROMPT_VERSION = "agent_v2"
 ENRICHED_PROMPT_VERSION = "agent_v3"  # v2 + explication des lignes « -- colonne: ... »
+EXAMPLES_PROMPT_VERSION = "agent_v4"  # v3 + exemples dynamiques (règle 10, {examples_block})
 REPAIR_PROMPT_VERSION = "repair_v1"
 DEFAULT_MAX_ATTEMPTS = 3
 
@@ -70,6 +72,9 @@ class GraphAgent(BaselineAgent):
         enrich: ajouter au schéma les descriptions et valeurs réelles des colonnes
             (askdata.db.enrichment) ; à utiliser avec le prompt agent_v3.
         descriptions_dir: dossier `database_description` de BIRD (évaluation seulement).
+        examples: objet qui fournit les exemples dynamiques (askdata.rag.ExampleRetriever,
+            méthode `search(question, k)`) ; à utiliser avec le prompt agent_v4.
+        n_examples: nombre d'exemples ajoutés au prompt (0 = aucun).
         llm_fn / executor: dépendances injectables (tests sans LLM ni base).
     """
 
@@ -82,7 +87,8 @@ class GraphAgent(BaselineAgent):
                  schema: DatabaseSchema | None = None,
                  llm_fn: Callable[..., llm.LLMResponse] | None = None,
                  executor: Callable[..., ExecutionResult] | None = None,
-                 enrich: bool = False, descriptions_dir: Path | None = None):
+                 enrich: bool = False, descriptions_dir: Path | None = None,
+                 examples: Any = None, n_examples: int = 3):
         self.settings = settings or get_settings()
         self.model = model or self.settings.llm_model
         self.row_limit = row_limit or self.settings.row_limit
@@ -102,7 +108,23 @@ class GraphAgent(BaselineAgent):
         if enrich and self.conn is not None:
             self.enrich_stats = enrich_schema(self.conn, self.schema, descriptions_dir)
         self.schema_text = render_schema(self.schema, qualify=qualify, annotate=enrich)
+        self.examples = examples
+        self.n_examples = n_examples if examples is not None else 0
+        self._last_examples: list[Example] = []
         self.graph = self._build_graph()
+
+    def build_messages(self, question: str, evidence: str | None = None) -> list[dict]:
+        """Prompt initial ; avec exemples dynamiques si un récupérateur est fourni."""
+        evidence_block = f"\nHint (domain knowledge): {evidence.strip()}\n" if evidence else ""
+        self._last_examples = []
+        if self.n_examples > 0:
+            try:
+                self._last_examples = self.examples.search(question, self.n_examples)
+            except Exception:  # banque indisponible : l'agent continue sans exemples
+                self._last_examples = []
+        return self.prompt.messages(schema=self.schema_text, question=question.strip(),
+                                    evidence_block=evidence_block,
+                                    examples_block=format_examples(self._last_examples))
 
     # --- Nœuds du graphe -------------------------------------------------------------------
 
@@ -206,5 +228,6 @@ class GraphAgent(BaselineAgent):
             prompt_tokens=final.get("prompt_tokens"),
             completion_tokens=final.get("completion_tokens"),
             attempts=max(1, final.get("attempt", 1)), trace=final.get("trace", []),
+            examples=[e.as_dict() for e in self._last_examples],
             latency_s=time.perf_counter() - t0,
         )
