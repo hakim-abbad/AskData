@@ -144,7 +144,43 @@ Mesures (2026-12-05, copie d'AdventureWorks reconstruite à partir des mêmes fi
 - test de bout en bout avec un faux LLM sur AdventureWorks : la requête sur `sales.salesterritory` et sa colonne `"group"` s'exécute (résultat 3) ;
 - tests : 60 OK hors base, ruff OK.
 
-Scores BIRD et jeu multilingue avec `--enrich` : **RESULTATS_A_COMPLETER**.
+### Effet sur BIRD mini-dev (500 questions)
+
+Runs comparés : agent v2 à 3 essais sans enrichissement (prompt `agent_v2`, 5-6 décembre) et avec enrichissement (prompt `agent_v3`, `--enrich`, 10 décembre). Seul le schéma (et la règle du prompt qui l'explique) change.
+
+| Configuration | EX | simple | moderate | challenging | erreurs d'exécution | corrigées et justes | latence médiane | tokens par appel (1re tentative) |
+|---|---|---|---|---|---|---|---|---|
+| Sans enrichissement | 47,4 % | 62,2 % | 44,0 % | 34,3 % | 31 | 18 | 9,4 s | ≈ 910 (max 1 886) |
+| **Avec enrichissement** | **50,6 %** | 62,2 % | **49,2 %** | **37,3 %** | 29 | **27** | 7,5 s | ≈ 2 590 (max 4 757) |
+
+- **+3,2 points** au total : 39 questions gagnées, 23 perdues. Le gain est sur les questions moyennes et difficiles, celles où il faut connaître la bonne colonne ou la bonne valeur.
+- Les erreurs de sens baissent de **231 à 217**, dont les résultats vides de **42 à 31** : le modèle voit désormais les valeurs réellement stockées dans les colonnes de catégories et les descriptions des colonnes codées.
+- Les corrections réussies passent de 18 à 27 : avec les descriptions, la boucle de correction trouve plus souvent la bonne colonne.
+- Le prompt est environ 2,8 fois plus long, mais la latence médiane n'augmente pas (7,5 s contre 9,4 s ; la différence vient surtout de la charge de la machine).
+
+Par base (sans → avec) :
+
+| Base | Sans | Avec |
+|---|---|---|
+| financial | 21,9 % | **34,4 %** |
+| european_football_2 | 51,0 % | **62,7 %** |
+| formula_1 | 36,4 % | 42,4 % |
+| thrombosis_prediction | 34,0 % | 40,0 % |
+| superhero | 78,8 % | 84,6 % |
+| student_club | 72,9 % | 77,1 % |
+| card_games | 50,0 % | 51,9 % |
+| debit_card_specializing | 50,0 % | 50,0 % |
+| toxicology | 32,5 % | 32,5 % |
+| codebase_community | 46,9 % | 40,8 % |
+| california_schools | 33,3 % | **20,0 %** |
+
+(Pourcentages calculés sur les lignes du fichier, les deux questions en double de `financial` comptant deux fois.)
+
+Pourquoi `california_schools` recule : les descriptions rendent visibles des colonnes au nom plus parlant mais différentes de celles de la référence. Exemples observés : `city = 'Fresno'` au lieu de `county = 'Fresno'` ; `gsoffered = 'K-8'` au lieu des colonnes `Low Grade` / `High Grade` ; noms d'administrateurs concaténés au lieu des colonnes séparées. Plus d'information aide en moyenne mais crée de nouvelles ambiguïtés quand plusieurs colonnes se ressemblent.
+
+### Effet sur le jeu multilingue
+
+Voir la partie 04 : 60,0 % en français et 66,0 % en anglais avec le schéma enrichi (pas de run sans enrichissement sur ce jeu). Sur AdventureWorks, le schéma enrichi fait environ 7 070 tokens par appel.
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -157,7 +193,8 @@ Scores BIRD et jeu multilingue avec `--enrich` : **RESULTATS_A_COMPLETER**.
 ## 10. Limites connues et prochaines étapes
 
 - Les valeurs viennent d'un échantillon : une valeur rare peut manquer.
-- Le schéma complet d'AdventureWorks reste long : la **sélection du schéma** (ne garder que les tables utiles à la question) est la prochaine étape, et rendra l'enrichissement encore plus utile.
+- Le schéma complet d'AdventureWorks reste long (≈ 7 070 tokens par appel) : la **sélection du schéma** (ne garder que les tables utiles à la question) est la prochaine étape, et rendra l'enrichissement encore plus utile.
+- Les descriptions peuvent orienter vers une colonne proche mais différente (`california_schools`, 33,3 % → 20,0 %) : des exemples de requêtes similaires (exemples dynamiques) aideront à choisir entre colonnes voisines.
 - Une recherche de la valeur exacte à partir des mots de la question (« Illinois » → colonne `state`) irait plus loin que des exemples fixes.
 
 ## 11. Lien avec le rapport

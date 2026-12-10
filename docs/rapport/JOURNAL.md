@@ -109,3 +109,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : 8 659 questions converties, 0 écartée ; 8 227 exemples d'entraînement, 432 de validation ; conversation moyenne 2 781 caractères, maximum 8 201 (bien sous la limite de 4 096 tokens). Entraînement pas encore lancé.
 - Captures à faire : ch5_colab_entrainement ; ch5_colab_export ; ch6_bird_finetune.
 
+## [2026-12-10] Évaluation du schéma enrichi (BIRD) et du jeu multilingue (français, anglais)
+- Auteur : Hakim (BIRD), Achraf (jeu multilingue)
+- Chapitre du rapport : Ch6
+- Documentation : documentation/05_schema-enrichi.md, documentation/04_jeu-evaluation-multilingue.md (sections 8)
+- Réalisé : run BIRD mini-dev avec `--enrich` (agent v2, 3 essais, prompt v3) et analyse d'erreurs ; run du jeu multilingue en français et en anglais (150 questions × 2) ; comparaisons question par question, par base et par domaine.
+- Décisions et justification : évaluation de la darija reportée (décision de l'équipe) pour avancer sur la sélection du schéma et les exemples dynamiques ; les 300 formulations restent dans le jeu.
+- Problèmes rencontrés et solutions : run multilingue interrompu puis repris avec `--resume` (durée enregistrée partielle) ; recul de `california_schools` analysé (colonnes voisines rendues visibles par les descriptions).
+- Résultats / chiffres : BIRD 47,4 % → **50,6 %** avec enrichissement (moderate 44,0 → 49,2 %, challenging 34,3 → 37,3 %) ; résultats vides 42 → 31 ; corrections réussies 18 → 27 ; ≈ 2 590 tokens par appel contre ≈ 910. Jeu multilingue : **français 60,0 %, anglais 66,0 %** (difficiles 23,7 % contre 39,5 %) ; 83 questions justes dans les deux langues, 44 fausses dans les deux ; ≈ 7 070 tokens par appel sur AdventureWorks.
+- Captures à faire : ch6_bird_enrichi (résumé du run) ; ch6_scores_fr_en (résumé du run multilingue) ; ch6_mlflow_ablations (les runs BIRD côte à côte).
+

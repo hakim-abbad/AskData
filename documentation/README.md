@@ -10,8 +10,8 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 01 | [01_baseline.md](01_baseline.md) | Baseline Text-to-SQL de bout en bout : extraction automatique du schéma, validateur sqlglot (SELECT/WITH seuls, LIMIT ajouté), exécution lecture seule avec timeout, agent question + schéma complet → qwen2.5-coder:7b (Ollama, via litellm), CLI, Streamlit, BIRD mini-dev chargé dans PostgreSQL, évaluation `eval/run_bird.py` + MLflow. **EX 42,8 %** sur les 500 questions. |
 | 02 | [02_analyse-erreurs.md](02_analyse-erreurs.md) | Analyse des 286 erreurs de la baseline : 94 échecs techniques classés par cause (47 colonnes inexistantes), 192 erreurs de sens classées par forme du résultat, 30 cas annotés à la main (jointures, indice ignoré, colonnes en trop), plafond +3 points en ne renvoyant que les colonnes demandées, et ordre justifié des améliorations de la phase 2. |
 | 03 | [03_agent-v2-auto-correction.md](03_agent-v2-auto-correction.md) | Agent v2 orchestré par LangGraph : prompt v2 (règles issues de l'analyse d'erreurs), boucle d'auto-correction jusqu'à 3 générations avec pistes de correction (colonnes proches, équivalents PostgreSQL), options --agent / --max-attempts pour l'ablation, interface et CLI mises à jour. **EX 47,4 %** (+4,6 points), échecs techniques 94 → 32. |
-| 04 | [04_jeu-evaluation-multilingue.md](04_jeu-evaluation-multilingue.md) | Jeu d'évaluation propre au projet : 150 questions métier sur AdventureWorks en 4 versions parallèles (français, anglais, darija arabe, darija latin) avec une requête de référence commune vérifiée par exécution ; scripts de vérification et d'évaluation par langue. |
-| 05 | [05_schema-enrichi.md](05_schema-enrichi.md) | Schéma enrichi : descriptions utiles des colonnes (commentaires PostgreSQL, fichiers de BIRD) et valeurs réellement stockées (catégories complètes, exemples de noms), filtrées pour garder le prompt court ; prompt v3, option --enrich. |
+| 04 | [04_jeu-evaluation-multilingue.md](04_jeu-evaluation-multilingue.md) | Jeu d'évaluation propre au projet : 150 questions métier sur AdventureWorks en 4 versions parallèles (français, anglais, darija arabe, darija latin) avec une requête de référence commune vérifiée par exécution ; scripts de vérification et d'évaluation par langue. **EX 60,0 % en français, 66,0 % en anglais** (agent v2 + schéma enrichi) ; darija reportée. |
+| 05 | [05_schema-enrichi.md](05_schema-enrichi.md) | Schéma enrichi : descriptions utiles des colonnes (commentaires PostgreSQL, fichiers de BIRD) et valeurs réellement stockées (catégories complètes, exemples de noms), filtrées pour garder le prompt court ; prompt v3, option --enrich. **BIRD 50,6 %** (+3,2 points). |
 | 06 | [06_fine-tuning-lora-colab.md](06_fine-tuning-lora-colab.md) | Préparation du fine-tuning QLoRA de qwen2.5-coder 7B sur Google Colab : 8 659 exemples Spider train convertis en PostgreSQL au format de l'agent, notebook Unsloth (perte sur la réponse seule), export GGUF Q4_K_M et Modelfile Ollama. |
 
 ## Vue d'ensemble du projet
@@ -37,8 +37,8 @@ flowchart LR
 | 01 Baseline | terminée | Couche base (`db/`), validateur SQL, agent baseline (sans RAG, exemples, auto-correction ni détection de langue), CLI `python -m askdata.agent`, interface Streamlit, base `bird_minidev`, script d'évaluation BIRD + MLflow. Score de référence : EX 42,8 % (simple 58,8 %, moderate 38,8 %, challenging 29,4 %). |
 | 02 Analyse d'erreurs | terminée | `eval/analyze_errors.py`, résumé `*.errors.json`, échantillon annoté ; priorités de la phase 2 fixées. |
 | 03 Agent v2 (auto-correction) | terminée | `GraphAgent` (LangGraph), `error_hints.py`, prompts `agent_v2` / `repair_v1`, 15 tests. BIRD : 43,8 % (1 essai), **47,4 %** (3 essais). |
-| 04 Jeu multilingue | jeu terminé, évaluation à lancer | `data/eval/askdata_multilingue_v1.json` (150 × 4), `eval/check_eval_set.py`, `eval/run_askdata.py` ; relecture de la darija par le binôme. |
-| 05 Schéma enrichi | code terminé, évaluation à lancer | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. |
+| 04 Jeu multilingue | terminée (darija reportée) | `data/eval/askdata_multilingue_v1.json` (150 × 4), `eval/check_eval_set.py`, `eval/run_askdata.py`. Français 60,0 %, anglais 66,0 % ; évaluation de la darija reportée. |
+| 05 Schéma enrichi | terminée | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. BIRD **50,6 %**. |
 | 06 Fine-tuning (Colab) | données prêtes, entraînement à lancer sur Colab | `training/prepare_dataset.py` (8 227 train / 432 validation), `training/finetune_lora_colab.ipynb`, `training/Modelfile`. |
 | Exemples dynamiques (pgvector), sélection du schéma (RAG), langue/clarification, API | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
@@ -53,7 +53,7 @@ Tableau d'ablations (BIRD mini-dev, 500 questions, execution accuracy) :
 | Baseline (qwen2.5-coder:7b, schéma complet + evidence) | 42,8 % | 58,8 % | 38,8 % | 29,4 % | `d85f979dac3b40448f5ef928d10164c5` |
 | + prompt v2, mots réservés guillemetés (agent v2, 1 essai) | 43,8 % | 60,1 % | 39,6 % | 30,4 % | `01c5d6932fd442ee94de927228034d9e` |
 | + auto-correction (agent v2, 3 essais) | **47,4 %** | 62,2 % | 44,0 % | 34,3 % | `fd93cb95897544de9788d99c9ac70665` |
-| + schéma enrichi (prompt v3, `--enrich`) | à mesurer | | | | |
+| + schéma enrichi (prompt v3, `--enrich`) | **50,6 %** | 62,2 % | 49,2 % | 37,3 % | `7b9ff659c4a84c73960de1c9ca44995e` |
 | + fine-tuning LoRA | à mesurer | | | | |
 
 Voir aussi : [journal du rapport](../docs/rapport/JOURNAL.md) · [plan du rapport](../docs/rapport/PLAN_RAPPORT.md).

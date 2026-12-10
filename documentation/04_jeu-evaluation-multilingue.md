@@ -139,7 +139,38 @@ Construction et contrôle du jeu (exécutés le 2026-12-05) :
 
 Contrôle effectué sur une copie d'AdventureWorks reconstruite à partir des **mêmes fichiers sources** que la base du projet (mêmes comptes : 68 tables, 31 465 commandes, 121 317 lignes de commande, 19 820 clients). À relancer sur la base du projet avec `check_eval_set.py` (section 7).
 
-Scores de l'agent par langue : **RESULTATS_A_COMPLETER** après les runs de la section 7.
+### Scores de l'agent en français et en anglais
+
+Run du 10 décembre 2026 : agent v2 à 3 essais avec schéma enrichi (prompt `agent_v3`, `--enrich`), qwen2.5-coder:7b, 150 questions × 2 langues (`eval/results/askdata_qwen2.5-coder-7b_agent_v3-a3-enr_fr-en_n150_20261210-122301.summary.json`).
+
+| | EX global | simples (47) | moyennes (65) | difficiles (38) | SQL exécutable | tentatives moyennes | corrigées et justes |
+|---|---|---|---|---|---|---|---|
+| **Français** | **60,0 %** | 93,6 % | 56,9 % | 23,7 % | 85,3 % | 1,39 | 7 / 36 |
+| **Anglais** | **66,0 %** | 91,5 % | 63,1 % | 39,5 % | 86,7 % | 1,36 | 8 / 32 |
+| Ensemble (300) | 63,0 % | 92,6 % | 60,0 % | 31,6 % | 86,0 % | 1,38 | 15 / 68 |
+
+Comparaison question par question (même requête de référence dans les deux langues) :
+
+| Résultat | Questions |
+|---|---|
+| Juste en français **et** en anglais | 83 |
+| Juste seulement en anglais | 16 |
+| Juste seulement en français | 7 |
+| Fausse dans les deux langues | 44 |
+
+Lecture :
+
+- L'écart de **6 points** en faveur de l'anglais vient presque entièrement des questions **difficiles** (39,5 % contre 23,7 %) ; sur les questions simples, les deux langues font plus de 90 %. Le modèle et les noms de colonnes d'AdventureWorks sont en anglais : en français, le modèle doit en plus faire le lien « chiffre d'affaires » → `subtotal`/`totaldue`, « vendeur » → `salesperson`.
+- 44 questions échouent dans les deux langues : ce sont des difficultés de SQL ou de schéma, pas de langue.
+- Par domaine (deux langues confondues) : fiscalité 4/4, fabrication 9/10, personnes 12/16 ; les plus faibles sont **clients 15/32** (confusion entre `sales.customer`, `person.person` et `sales.store`) et promotions / stock (4/8).
+- Erreurs d'exécution restantes les plus fréquentes : `EXTRACT` sur une colonne numérique, colonnes inventées (`s.quantity`, `c.salespersonid`), table d'historique mal nommée.
+- Chaque appel au LLM envoie environ **7 070 tokens** de prompt (schéma complet enrichi d'AdventureWorks), contre environ 2 600 sur BIRD : c'est l'argument principal pour la sélection du schéma.
+
+Il n'y a pas de run sans enrichissement sur ce jeu : l'effet de l'enrichissement est mesuré sur BIRD (partie 05).
+
+**Darija** : évaluation **reportée** (décision de l'équipe du 10 décembre 2026) ; les 300 formulations restent dans le fichier et pourront être évaluées plus tard avec la même commande (`--langs darija_ar darija_latn`).
+
+Remarque : la durée enregistrée dans le résumé (889 s) ne couvre que la dernière session, le run ayant été interrompu puis repris avec `--resume`.
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -155,7 +186,8 @@ Scores de l'agent par langue : **RESULTATS_A_COMPLETER** après les runs de la s
 - Les questions ont été rédigées par l'équipe du projet : elles peuvent être plus « propres » que de vraies questions d'utilisateurs (fautes, abréviations, mélange de langues).
 - La **darija écrite n'est pas standardisée** : les deux membres du binôme, locuteurs natifs, doivent relire les 300 formulations en darija et corriger les tournures peu naturelles (le format JSON permet de le faire sans toucher au SQL).
 - Une seule base (AdventureWorks) : une deuxième base sectorielle est prévue pour la démonstration multi-secteurs.
-- Prochaines étapes : lancer les évaluations par langue, puis comparer « génération directe » et « traduction préalable en français » pour la darija (expérience prévue au cahier des charges).
+- L'écart français / anglais (6 points, 16 points sur les questions difficiles) est une piste : tester une reformulation de la question en anglais avant la génération SQL.
+- Prochaines étapes : évaluation de la darija (reportée), puis comparer « génération directe » et « traduction préalable » pour la darija (expérience prévue au cahier des charges).
 
 ## 11. Lien avec le rapport
 
