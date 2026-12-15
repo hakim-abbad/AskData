@@ -1,0 +1,247 @@
+{
+  "embedding_model": "intfloat/multilingual-e5-small",
+  "full_schema_chars": 26321,
+  "n_tables": 68,
+  "results": {
+    "fr_k3": {
+      "lang": "fr",
+      "k": 3,
+      "n": 150,
+      "full_recall": 0.7,
+      "table_recall": 0.7988888888888889,
+      "tables_mean": 4.7,
+      "chars_mean": 2835.4466666666667,
+      "size_ratio": 0.10772564365588946
+    },
+    "fr_k4": {
+      "lang": "fr",
+      "k": 4,
+      "n": 150,
+      "full_recall": 0.7466666666666667,
+      "table_recall": 0.8338888888888889,
+      "tables_mean": 6.2,
+      "chars_mean": 3712.36,
+      "size_ratio": 0.14104175373276093
+    },
+    "fr_k5": {
+      "lang": "fr",
+      "k": 5,
+      "n": 150,
+      "full_recall": 0.8133333333333334,
+      "table_recall": 0.8822222222222222,
+      "tables_mean": 7.553333333333334,
+      "chars_mean": 4418.833333333333,
+      "size_ratio": 0.1678824259463293
+    },
+    "fr_k6": {
+      "lang": "fr",
+      "k": 6,
+      "n": 150,
+      "full_recall": 0.8533333333333334,
+      "table_recall": 0.9027777777777777,
+      "tables_mean": 8.693333333333333,
+      "chars_mean": 4933.006666666667,
+      "size_ratio": 0.1874171447386751
+    },
+    "fr_k8": {
+      "lang": "fr",
+      "k": 8,
+      "n": 150,
+      "full_recall": 0.9,
+      "table_recall": 0.9383333333333334,
+      "tables_mean": 10.893333333333333,
+      "chars_mean": 5946.566666666667,
+      "size_ratio": 0.2259248002228892
+    },
+    "fr_k10": {
+      "lang": "fr",
+      "k": 10,
+      "n": 150,
+      "full_recall": 0.9133333333333333,
+      "table_recall": 0.9455555555555556,
+      "tables_mean": 12.686666666666667,
+      "chars_mean": 6799.7733333333335,
+      "size_ratio": 0.25834023530007727
+    },
+    "en_k3": {
+      "lang": "en",
+      "k": 3,
+      "n": 150,
+      "full_recall": 0.82,
+      "table_recall": 0.8894444444444444,
+      "tables_mean": 4.633333333333334,
+      "chars_mean": 2895.04,
+      "size_ratio": 0.10998974203107785
+    },
+    "en_k4": {
+      "lang": "en",
+      "k": 4,
+      "n": 150,
+      "full_recall": 0.8666666666666667,
+      "table_recall": 0.9155555555555556,
+      "tables_mean": 6.26,
+      "chars_mean": 3851.98,
+      "size_ratio": 0.14634626343983892
+    },
+    "en_k5": {
+      "lang": "en",
+      "k": 5,
+      "n": 150,
+      "full_recall": 0.9,
+      "table_recall": 0.9383333333333334,
+      "tables_mean": 7.58,
+      "chars_mean": 4558.113333333334,
+      "size_ratio": 0.17317401821106088
+    },
+    "en_k6": {
+      "lang": "en",
+      "k": 6,
+      "n": 150,
+      "full_recall": 0.9066666666666666,
+      "table_recall": 0.945,
+      "tables_mean": 8.693333333333333,
+      "chars_mean": 5121.706666666667,
+      "size_ratio": 0.19458632524093564
+    },
+    "en_k8": {
+      "lang": "en",
+      "k": 8,
+      "n": 150,
+      "full_recall": 0.94,
+      "table_recall": 0.9672222222222223,
+      "tables_mean": 10.82,
+      "chars_mean": 6141.98,
+      "size_ratio": 0.23334903689069564
+    },
+    "en_k10": {
+      "lang": "en",
+      "k": 10,
+      "n": 150,
+      "full_recall": 0.9533333333333334,
+      "table_recall": 0.971111111111111,
+      "tables_mean": 12.64,
+      "chars_mean": 6892.56,
+      "size_ratio": 0.26186543064473233
+    },
+    "darija_ar_k3": {
+      "lang": "darija_ar",
+      "k": 3,
+      "n": 150,
+      "full_recall": 0.5066666666666667,
+      "table_recall": 0.5994444444444444,
+      "tables_mean": 6.3533333333333335,
+      "chars_mean": 3926.5733333333333,
+      "size_ratio": 0.14918024897736915
+    },
+    "darija_ar_k4": {
+      "lang": "darija_ar",
+      "k": 4,
+      "n": 150,
+      "full_recall": 0.5866666666666667,
+      "table_recall": 0.6822222222222222,
+      "tables_mean": 8.113333333333333,
+      "chars_mean": 4936.113333333334,
+      "size_ratio": 0.18753517470207567
+    },
+    "darija_ar_k5": {
+      "lang": "darija_ar",
+      "k": 5,
+      "n": 150,
+      "full_recall": 0.6466666666666666,
+      "table_recall": 0.7322222222222222,
+      "tables_mean": 9.74,
+      "chars_mean": 5707.246666666667,
+      "size_ratio": 0.21683244051011233
+    },
+    "darija_ar_k6": {
+      "lang": "darija_ar",
+      "k": 6,
+      "n": 150,
+      "full_recall": 0.68,
+      "table_recall": 0.7638888888888888,
+      "tables_mean": 11.026666666666667,
+      "chars_mean": 6267.22,
+      "size_ratio": 0.23810721477147526
+    },
+    "darija_ar_k8": {
+      "lang": "darija_ar",
+      "k": 8,
+      "n": 150,
+      "full_recall": 0.7066666666666667,
+      "table_recall": 0.7905555555555556,
+      "tables_mean": 12.98,
+      "chars_mean": 7192.36,
+      "size_ratio": 0.2732555753960716
+    },
+    "darija_ar_k10": {
+      "lang": "darija_ar",
+      "k": 10,
+      "n": 150,
+      "full_recall": 0.72,
+      "table_recall": 0.8072222222222222,
+      "tables_mean": 13.74,
+      "chars_mean": 7495.266666666666,
+      "size_ratio": 0.2847637501108114
+    },
+    "darija_latn_k3": {
+      "lang": "darija_latn",
+      "k": 3,
+      "n": 150,
+      "full_recall": 0.35333333333333333,
+      "table_recall": 0.43166666666666664,
+      "tables_mean": 7.826666666666667,
+      "chars_mean": 4140.653333333334,
+      "size_ratio": 0.15731367855831213
+    },
+    "darija_latn_k4": {
+      "lang": "darija_latn",
+      "k": 4,
+      "n": 150,
+      "full_recall": 0.38,
+      "table_recall": 0.46166666666666667,
+      "tables_mean": 9.713333333333333,
+      "chars_mean": 5078.66,
+      "size_ratio": 0.19295087572660613
+    },
+    "darija_latn_k5": {
+      "lang": "darija_latn",
+      "k": 5,
+      "n": 150,
+      "full_recall": 0.44,
+      "table_recall": 0.515,
+      "tables_mean": 11.3,
+      "chars_mean": 5792.306666666666,
+      "size_ratio": 0.22006408064536553
+    },
+    "darija_latn_k6": {
+      "lang": "darija_latn",
+      "k": 6,
+      "n": 150,
+      "full_recall": 0.4866666666666667,
+      "table_recall": 0.565,
+      "tables_mean": 12.293333333333333,
+      "chars_mean": 6233.44,
+      "size_ratio": 0.23682382888188136
+    },
+    "darija_latn_k8": {
+      "lang": "darija_latn",
+      "k": 8,
+      "n": 150,
+      "full_recall": 0.52,
+      "table_recall": 0.605,
+      "tables_mean": 13.48,
+      "chars_mean": 6738.073333333334,
+      "size_ratio": 0.2559960994389778
+    },
+    "darija_latn_k10": {
+      "lang": "darija_latn",
+      "k": 10,
+      "n": 150,
+      "full_recall": 0.5266666666666666,
+      "table_recall": 0.6083333333333333,
+      "tables_mean": 13.94,
+      "chars_mean": 6893.126666666667,
+      "size_ratio": 0.26188695971530973
+    }
+  }
+}

@@ -60,6 +60,9 @@ def detect_language(text: str) -> str:
     en = sum(w in EN_WORDS for w in words)
     if arabizi >= 1 and darija >= 1 or darija >= 2 and darija > max(fr, en):
         return "darija_latn"
+    # mot en arabizi (« ch7al? ») sans aucun mot-outil français ni anglais : darija
+    if arabizi >= 1 and fr == 0 and en == 0:
+        return "darija_latn"
     if fr != en:
         return "fr" if fr > en else "en"
     try:  # égalité : langdetect départage (graine fixe = résultat reproductible)

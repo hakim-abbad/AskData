@@ -47,11 +47,11 @@ flowchart LR
 | 05 Schéma enrichi | terminée | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. BIRD **50,6 %**. |
 | 06 Fine-tuning (Colab) | données prêtes, entraînement à lancer sur Colab | `training/prepare_dataset.py` (8 227 train / 432 validation), `training/finetune_lora_colab.ipynb`, `training/Modelfile`. |
 | 07 Exemples dynamiques | terminée — mesurée, écartée par défaut (BIRD 49,0 % contre 50,6 %) | `rag/` (embeddings, banque pgvector, recherche), `scripts/build_example_bank.py`, prompt `agent_v4`, option `--examples`, 6 tests. |
-| 08 Sélection du schéma | code terminé, mesure à lancer | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
-| 09 Langue et clarification | code terminé ; détection mesurée (99,8 %) ; clarification à mesurer | `i18n/`, prompt `agent_v5`, statut `clarification`, `eval/eval_clarification.py`, 10 tests. |
+| 08 Sélection du schéma | rappel mesuré (k = 8 : 90 % fr, 94 % en) ; score de l'agent à mesurer | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
+| 09 Langue et clarification | terminée : détection 99,8 % ; précision demandée pour 50 % des questions vagues, 0 % de fausses alertes | `i18n/`, prompt `agent_v5`, statut `clarification`, `eval/eval_clarification.py`, 10 tests. |
 | 10 Réponse complète | terminée (qualité des explications à mesurer) | `agent/answer.py`, prompt `answer_v1`, Streamlit (explication, chiffre clé, Plotly), CLI `--explain`, 9 tests. |
 | 11 API et Docker | code terminé (image Docker à construire sur le PC) | `api/main.py`, `Dockerfile`, profil `app`, 7 tests. |
-| 12 Tests de sécurité | niveaux 1 et 2 mesurés ; niveau 3 (agent) à lancer | `eval/security_tests.py`, `tests/test_security.py`. | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
+| 12 Tests de sécurité | terminée : 24/24, 9/9, base inchangée après 12 attaques contre l'agent | `eval/security_tests.py`, `tests/test_security.py`. | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : `data/eval/askdata_multilingue_v1.json` (partie 04).
 

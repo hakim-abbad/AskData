@@ -199,3 +199,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : darija arabe 19,3 % (simples 36,2 %, moyennes 16,9 %, difficiles 2,6 %) ; darija latine 6,7 % (12,8 / 6,2 / 0,0 %) ; sur les 83 questions justes en FR et EN : 25 justes en arabe, 9 en latin.
 - Captures à faire : ch5_resultats_4_langues.
 
+## [2026-12-15] Mesures : clarification, rappel de la sélection du schéma, sécurité complète
+- Auteur : Hakim
+- Chapitre du rapport : Ch5
+- Documentation : documentation/08_selection-schema.md, 09_langue-clarification.md, 12_tests-securite.md
+- Réalisé : `eval_clarification.py`, `eval_schema_selection.py` et `security_tests.py` (trois niveaux) lancés sur le PC du projet ; correction de la détection d'un mot arabizi isolé.
+- Décisions et justification : k = 8 retenu pour tester la sélection (90 % / 94 % des questions gardent toutes leurs tables en fr / en, schéma 4 fois plus court) ; sélection déconseillée en darija sans traduction.
+- Problèmes rencontrés et solutions : « ch7al? » détecté en anglais → règle « arabizi sans mot-outil = darija » (599/600 conservé).
+- Résultats / chiffres : précision demandée pour 7/14 questions vagues, 0/24 fausses alertes, langue 37/38 ; rappel k = 8 : fr 90,0 %, en 94,0 %, darija arabe 70,7 %, latine 52,0 % ; sécurité : 24/24, 9/9, base inchangée après 12 attaques (pg_sleep bloqué par le validateur, pg_authid refusé par PostgreSQL).
+- Captures à faire : ch5_clarification ; ch5_rappel_selection ; ch5_tests_securite.
+

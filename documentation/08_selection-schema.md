@@ -127,7 +127,32 @@ Mesuré pendant le développement (2026-12-15) :
 - Chaîne complète vérifiée sur une copie d'AdventureWorks avec un encodeur de test (sans le vrai modèle) : sélection, tables ponts, prompt réduit de 26 308 à environ 3 100 caractères pour 8 tables gardées. Ces chiffres ne mesurent pas la qualité (encodeur factice).
 - Tests : 72 réussis, 4 ignorés (ils demandent la base), ruff OK.
 
-**RESULTATS_A_COMPLETER** : sortie de `eval/eval_schema_selection.py` (rappel par langue et par k) ; score du jeu multilingue avec la valeur de k retenue, comparé à 60,0 % (français) et 66,0 % (anglais) ; temps de réponse.
+### Rappel des tables avec le vrai modèle d'embeddings (2026-12-15)
+
+`eval/eval_schema_selection.py` sur le PC du projet (`multilingual-e5-small`, 150 questions × 4 langues). « Toutes les tables » = part des questions dont **toutes** les tables de la référence sont gardées ; « tables » = nombre moyen de tables envoyées (ponts compris) ; « taille » = taille du schéma envoyé par rapport au schéma enrichi complet (26 321 caractères).
+
+| Langue | k | Toutes les tables | Rappel moyen | Tables | Taille |
+|---|---|---|---|---|---|
+| français | 3 | 70,0 % | 79,9 % | 4,7 | 11 % |
+| français | 6 | 85,3 % | 90,3 % | 8,7 | 19 % |
+| français | **8** | **90,0 %** | 93,8 % | 10,9 | 23 % |
+| français | 10 | 91,3 % | 94,6 % | 12,7 | 26 % |
+| anglais | 3 | 82,0 % | 88,9 % | 4,6 | 11 % |
+| anglais | 6 | 90,7 % | 94,5 % | 8,7 | 19 % |
+| anglais | **8** | **94,0 %** | 96,7 % | 10,8 | 23 % |
+| anglais | 10 | 95,3 % | 97,1 % | 12,6 | 26 % |
+| darija arabe | 8 | 70,7 % | 79,1 % | 13,0 | 27 % |
+| darija latine | 8 | 52,0 % | 60,5 % | 13,5 | 26 % |
+
+(Le fichier `eval/results/schema_selection_20261215-192616.summary.json` contient aussi k = 4, 5 et toutes les valeurs pour la darija.)
+
+Lecture :
+
+- **k = 8** est le meilleur compromis en français et en anglais : 90 à 94 % des questions gardent toutes leurs tables, avec un schéma 4 fois plus court (23 %). Au-delà, le gain de rappel est faible (+1,3 point à k = 10) pour 2 tables de plus.
+- Le rappel n'est jamais de 100 % : pour environ 10 % des questions en français, une table nécessaire serait retirée, ce qui rend la bonne réponse impossible. La sélection n'est donc intéressante que si le prompt plus court compense par ailleurs (moins de confusion, réponse plus rapide) ; c'est ce que mesure le run suivant.
+- En **darija**, le rappel est bien plus faible (52 à 71 % à k = 8) : comme le modèle de langage, l'encodeur comprend mal la darija. La sélection n'est donc pas recommandée en darija sans traduction préalable (la traduction pivot de la partie 09 est appliquée **avant** la sélection et peut l'améliorer).
+
+**RESULTATS_A_COMPLETER** : score du jeu multilingue (français, anglais) avec `--select-tables 8`, comparé à 60,0 % et 66,0 %, et latence.
 
 ## 9. Problèmes rencontrés et solutions
 

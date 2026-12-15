@@ -1,0 +1,10 @@
+{
+  "prompt_version": "agent_v5",
+  "model": "ollama_chat/qwen2.5-coder:7b",
+  "vague_n": 14,
+  "vague_clarified": 0.5,
+  "clear_n": 24,
+  "clear_clarified": 0.0,
+  "clear_correct": 0.4583333333333333,
+  "language_ok": 0.9736842105263158
+}

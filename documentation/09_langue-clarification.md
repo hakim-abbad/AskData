@@ -104,7 +104,24 @@ La seule erreur : « imta tdart awwel commande? » (« quand a été passée la 
 
 Tests : 83 réussis, 4 ignorés, ruff OK.
 
-**RESULTATS_A_COMPLETER** : sortie de `eval/eval_clarification.py` (précision demandée sur les questions vagues et, à tort, sur les claires).
+### Demande de précision mesurée (2026-12-15)
+
+`eval/eval_clarification.py` sur le PC du projet (prompt `agent_v5`, qwen2.5-coder:7b) — résumé `eval/results/clarification_20261215-192326.summary.json` :
+
+| Mesure | Résultat |
+|---|---|
+| Questions vagues pour lesquelles une précision est demandée | **7 / 14 (50 %)** |
+| Questions claires pour lesquelles une précision est demandée **à tort** | **0 / 24 (0 %)** |
+| Questions claires justes (fr 6/6, en 4/6, darija arabe 1/6, darija latine 0/6) | 11 / 24 (46 %) |
+| Langue bien détectée (38 questions) | 37 / 38 (97 %) |
+
+Lecture :
+
+- **Aucune fausse alerte** : l'agent ne gêne jamais l'utilisateur sur une question claire. C'est le point le plus important pour l'usage.
+- Il demande une précision pour les questions **très courtes** (« Combien ? », « How many? », « ch7al? », « شحال؟ », « Montre-moi les meilleurs », « C'est quoi le total ? », « Which ones are the best? »), mais pas pour des formulations vagues qui ressemblent à une demande précise : « Donne-moi les chiffres » produit une requête qui compte les lignes de 51 tables, « Les résultats de l'année dernière » une requête sur `saleslastyear`. Le modèle préfère répondre que demander : c'est un comportement prudent pour les fausses alertes, mais il laisse passer la moitié des questions vagues.
+- Les questions de précision sont dans la langue de l'utilisateur en français et en anglais ; « ch7al? » a reçu une précision **en anglais** car la langue a été mal détectée (seule erreur de détection : un mot unique en arabizi, sans autre indice), et « شحال؟ » une précision en arabe standard plutôt qu'en darija.
+- **Correction faite** après cette mesure : un mot en arabizi sans aucun mot-outil français ou anglais est désormais classé darija latine (« ch7al? » → `darija_latn`) ; le jeu multilingue reste à 599 / 600.
+- Les 11 réponses justes sur 24 confirment la partie 04 : 100 % en français sur cet échantillon, mais 1 / 6 en darija arabe et 0 / 6 en darija latine.
 
 ## 9. Problèmes rencontrés et solutions
 
