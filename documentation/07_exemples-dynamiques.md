@@ -176,7 +176,21 @@ Mesuré pendant le développement (2026-12-11) :
 - Chaîne complète testée sur un PostgreSQL 16 avec pgvector 0.6.2 et un encodeur de test (sans le vrai modèle) : création de la base et de la table, 800 vecteurs insérés, index HNSW créé, droits appliqués, recherche avec le rôle lecteur en 1 à 2 ms, écriture refusée au lecteur.
 - Tests : 66 réussis, 4 ignorés (ils demandent la base), ruff OK.
 
-**RESULTATS_A_COMPLETER** : sortie réelle de `build_example_bank.py` (durée d'encodage, exemples trouvés pour les trois questions de contrôle) ; score BIRD avec `--examples 3` comparé à 50,6 % ; score du jeu multilingue (français, anglais) comparé à 60,0 % / 66,0 %.
+Banque construite sur le PC de développement le 2026-12-15 avec le vrai modèle `multilingual-e5-small`. Les trois recherches de contrôle affichées à la fin du script (d = distance cosinus, plus petit = plus proche) :
+
+| Question de contrôle | Durée | 3 exemples les plus proches |
+|---|---|---|
+| « Quels sont les 5 produits les plus vendus ? » | 3 816 ms | d=0,107 *Find the name of the most expensive product.* · d=0,108 *What are the name and ID of the product bought the most.* · d=0,114 *Tell me the name of the most pricy product.* |
+| « How many employees work in each department? » | 49 ms | d=0,023 *What are the department names and how many employees work in each of them?* · d=0,050 *Which department has the largest number of employees?* · d=0,060 *What are the names of departments that have at least one employee.* |
+| « شحال من كليان عندنا ف كل بلاد؟ » | 42 ms | d=0,217 *Show all countries and the number of people from each country.* · d=0,217 *Count the number of countries.* · d=0,217 *Find the name of all the cities and states.* |
+
+Lecture :
+- **Anglais** : correspondance presque parfaite (d=0,023, même structure « compter par département »).
+- **Français** : la recherche fonctionne d'une langue à l'autre (question française, banque anglaise). Le bon exemple (« bought the most ») est 2e ; le 1er confond « vendus » et « cher », mais la structure (classement de produits, `ORDER BY ... LIMIT`) reste utile.
+- **Darija** : distances nettement plus grandes (0,217) ; le 1er exemple a la bonne structure (compter par pays), les deux autres sont faibles. Le modèle connaît peu la darija et la banque est uniquement en anglais : c'est la langue où les exemples aident le moins.
+- **Durée** : le premier appel (3,8 s) charge le modèle ; ensuite une recherche prend environ 45 ms (encodage + recherche HNSW), négligeable devant la génération SQL.
+
+**RESULTATS_A_COMPLETER** : score BIRD avec `--examples 3` comparé à 50,6 % ; score du jeu multilingue (français, anglais) comparé à 60,0 % / 66,0 %.
 
 ## 9. Problèmes rencontrés et solutions
 
