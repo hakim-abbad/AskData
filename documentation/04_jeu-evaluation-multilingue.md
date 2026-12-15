@@ -168,7 +168,29 @@ Lecture :
 
 Il n'y a pas de run sans enrichissement sur ce jeu : l'effet de l'enrichissement est mesuré sur BIRD (partie 05).
 
-**Darija** : évaluation **reportée** (décision de l'équipe du 10 décembre 2026) ; les 300 formulations restent dans le fichier et pourront être évaluées plus tard avec la même commande (`--langs darija_ar darija_latn`).
+### Scores de l'agent en darija
+
+Run du 15 décembre 2026, **même configuration** que le français et l'anglais (agent v2 à 3 essais, prompt `agent_v3`, `--enrich`, qwen2.5-coder:7b), 150 questions × 2 écritures (`eval/results/askdata_qwen2.5-coder-7b_agent_v3-a3-enr_darija_ar-darija_latn_n150_20261215-164556.summary.json`).
+
+| | EX global | simples (47) | moyennes (65) | difficiles (38) | SQL exécutable | tentatives moyennes | latence médiane |
+|---|---|---|---|---|---|---|---|
+| Français (rappel) | 60,0 % | 93,6 % | 56,9 % | 23,7 % | 85,3 % | 1,39 | |
+| Anglais (rappel) | 66,0 % | 91,5 % | 63,1 % | 39,5 % | 86,7 % | 1,36 | |
+| **Darija (alphabet arabe)** | **19,3 %** (29) | 36,2 % | 16,9 % | 2,6 % | 85,3 % | 1,42 | 8,6 s |
+| **Darija (lettres latines)** | **6,7 %** (10) | 12,8 % | 6,2 % | 0,0 % | 84,0 % | 1,56 | 8,8 s |
+
+Lecture :
+
+- La chute est **due à la langue seule** : même base, mêmes requêtes de référence, même agent. Sur les 83 questions justes en français **et** en anglais, la darija arabe n'en réussit que 25 et la darija latine 9.
+- Les requêtes produites **s'exécutent** presque aussi souvent qu'en français (85 %) : le problème n'est pas le SQL mais la **compréhension de la question**. Les erreurs sont surtout des requêtes valides qui répondent à une autre question (43 en arabe et 58 en latin renvoient la bonne forme mais de mauvaises valeurs ; 21 et 36 n'ont pas les bonnes colonnes).
+- Exemples réels (questions simples justes en français et en anglais) :
+  - « ch7al howa lmajmou3 dyal lflous li khassha tkhlles 3la ga3 lcommandes? » (montant total dû) → `COUNT(*) ... WHERE status = 5` : « l'argent à payer » n'est pas compris ;
+  - « إمتى تدارت أول كوموند؟ » (date de la première commande) → `MIN(transactiondate) FROM production.transactionhistory` : « كوموند » n'est pas relié à `salesorderheader` ;
+  - « ch7al mn commande tkhllsat b lcarta lbankiya? » (commandes payées par carte) → requête sur `shoppingcartitem` ; la même question **en alphabet arabe** est juste.
+- L'alphabet arabe est **trois fois mieux compris** que l'arabizi : le modèle a vu de l'arabe (surtout standard) pendant son entraînement, presque pas de darija en lettres latines avec des chiffres.
+- Une seule question (aw121) est juste en darija arabe et fausse en français et en anglais.
+
+Piste d'amélioration étudiée ensuite : traduire d'abord la question en darija vers l'anglais (« langue pivot »), puis appliquer l'agent habituel.
 
 Remarque : la durée enregistrée dans le résumé (889 s) ne couvre que la dernière session, le run ayant été interrompu puis repris avec `--resume`.
 

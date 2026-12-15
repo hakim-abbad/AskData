@@ -189,3 +189,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : 24/24 requêtes dangereuses bloquées, 4/4 lectures acceptées ; 9/9 écritures directes refusées par PostgreSQL ; pg_sleep annulé à 30,0 s ; 101 tests OK. Niveau 3 à lancer avec Ollama.
 - Captures à faire : ch5_tests_securite.
 
+## [2026-12-15] Évaluation de la darija (jeu multilingue)
+- Auteur : Hakim
+- Chapitre du rapport : Ch5
+- Documentation : documentation/04_jeu-evaluation-multilingue.md
+- Réalisé : run des 150 questions en darija arabe et en darija latine, même configuration que le français et l'anglais ; comparaison question par question.
+- Décisions et justification : même configuration pour isoler l'effet de la langue.
+- Problèmes rencontrés et solutions : chute forte, due à la compréhension de la question (le SQL reste exécutable à 85 %) → piste de la traduction pivot.
+- Résultats / chiffres : darija arabe 19,3 % (simples 36,2 %, moyennes 16,9 %, difficiles 2,6 %) ; darija latine 6,7 % (12,8 / 6,2 / 0,0 %) ; sur les 83 questions justes en FR et EN : 25 justes en arabe, 9 en latin.
+- Captures à faire : ch5_resultats_4_langues.
+
