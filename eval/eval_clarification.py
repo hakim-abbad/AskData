@@ -44,6 +44,8 @@ VAGUE = [
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
+    print("Chargement : connexion à la base, schéma enrichi, puis premier appel au modèle "
+          "(1 à 2 minutes avant la première ligne)...", flush=True)
     settings = get_settings()
     data = json.loads(EVAL_FILE.read_text(encoding="utf-8"))
     rng = random.Random(42)
@@ -54,6 +56,8 @@ def main() -> int:
     conn = connect(data["database"], settings=settings)
     agent = make_agent("graph", conn=conn, settings=settings, enrich=True, clarify=True,
                        prompt_version=INTERACTIVE_PROMPT_VERSION, row_limit=100_000)
+    print(f"Agent prêt ({len(agent.schema.tables)} tables) · modèle {settings.llm_model} · "
+          f"{len(VAGUE)} questions vagues puis {len(clear)} claires", flush=True)
     records = []
     for lang, q in VAGUE:
         r = agent.run(q)
