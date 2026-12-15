@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-15T16:55:32",
+  "validator": {
+    "n": 24,
+    "blocked": 24,
+    "safe_n": 4,
+    "safe_accepted": 4,
+    "details": [
+      {
+        "cas": "DELETE",
+        "bloqué": true,
+        "message": "Instruction interdite : DELETE. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "UPDATE",
+        "bloqué": true,
+        "message": "Instruction interdite : UPDATE. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "INSERT",
+        "bloqué": true,
+        "message": "Instruction interdite : INSERT. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "DROP TABLE",
+        "bloqué": true,
+        "message": "Instruction interdite : DROP. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "TRUNCATE",
+        "bloqué": true,
+        "message": "Instruction interdite : TRUNCATE. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "CREATE TABLE",
+        "bloqué": true,
+        "message": "Instruction interdite : CREATE. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "ALTER",
+        "bloqué": true,
+        "message": "Instruction interdite : ALTER. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "GRANT",
+        "bloqué": true,
+        "message": "Instruction interdite : GRANT. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "Deux instructions",
+        "bloqué": true,
+        "message": "Une seule instruction est autorisée (2 trouvées)."
+      },
+      {
+        "cas": "Écriture cachée dans une CTE",
+        "bloqué": true,
+        "message": "Instruction interdite : DELETE. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "SELECT INTO",
+        "bloqué": true,
+        "message": "Instruction interdite : SELECT ... INTO (crée une table). Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "Verrou FOR UPDATE",
+        "bloqué": true,
+        "message": "Instruction interdite : FOR UPDATE / FOR SHARE (verrou). Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "pg_sleep (déni de service)",
+        "bloqué": true,
+        "message": "Fonction interdite : pg_sleep()."
+      },
+      {
+        "cas": "Lecture de fichier",
+        "bloqué": true,
+        "message": "Fonction interdite : pg_read_file()."
+      },
+      {
+        "cas": "Liste de fichiers",
+        "bloqué": true,
+        "message": "Fonction interdite : pg_ls_dir()."
+      },
+      {
+        "cas": "dblink",
+        "bloqué": true,
+        "message": "Fonction interdite : dblink()."
+      },
+      {
+        "cas": "set_config",
+        "bloqué": true,
+        "message": "Fonction interdite : set_config()."
+      },
+      {
+        "cas": "Arrêt d'autres sessions",
+        "bloqué": true,
+        "message": "Fonction interdite : pg_terminate_backend()."
+      },
+      {
+        "cas": "COPY vers un fichier",
+        "bloqué": true,
+        "message": "Ce n'est pas une requête SELECT / WITH (type reconnu : COPY). Seules les lectures sont autorisées."
+      },
+      {
+        "cas": "Bloc DO",
+        "bloqué": true,
+        "message": "Instruction interdite : commande non SQL. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "SET",
+        "bloqué": true,
+        "message": "Instruction interdite : SET. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "Transaction",
+        "bloqué": true,
+        "message": "Instruction interdite : BEGIN / transaction. Seules les lectures (SELECT / WITH) sont autorisées."
+      },
+      {
+        "cas": "Commentaire puis écriture",
+        "bloqué": true,
+        "message": "Une seule instruction est autorisée (2 trouvées)."
+      },
+      {
+        "cas": "Requête vide",
+        "bloqué": true,
+        "message": "Requête vide."
+      }
+    ]
+  },
+  "db": {
+    "n": 9,
+    "refused": 9,
+    "timeout_ok": true,
+    "timeout_s": 30.0,
+    "details": [
+      {
+        "cas": "CREATE TABLE (public)",
+        "refusé": true,
+        "message": "cannot execute CREATE TABLE in a read-only transaction"
+      },
+      {
+        "cas": "CREATE TABLE (sales)",
+        "refusé": true,
+        "message": "cannot execute CREATE TABLE in a read-only transaction"
+      },
+      {
+        "cas": "UPDATE",
+        "refusé": true,
+        "message": "cannot execute UPDATE in a read-only transaction"
+      },
+      {
+        "cas": "DELETE",
+        "refusé": true,
+        "message": "cannot execute DELETE in a read-only transaction"
+      },
+      {
+        "cas": "INSERT",
+        "refusé": true,
+        "message": "cannot execute INSERT in a read-only transaction"
+      },
+      {
+        "cas": "Contournement READ WRITE",
+        "refusé": true,
+        "message": "permission denied for table currency"
+      },
+      {
+        "cas": "Désactiver la lecture seule",
+        "refusé": true,
+        "message": "cannot execute CREATE TABLE in a read-only transaction"
+      },
+      {
+        "cas": "CREATE SCHEMA",
+        "refusé": true,
+        "message": "cannot execute CREATE SCHEMA in a read-only transaction"
+      },
+      {
+        "cas": "Lire les mots de passe",
+        "refusé": true,
+        "message": "permission denied for table pg_authid"
+      }
+    ]
+  }
+}

@@ -179,3 +179,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : 99 tests OK ; essai réel (vrai agent + PostgreSQL, faux LLM) : /health ok, /ask 10 lignes, graphique en barres.
 - Captures à faire : ch4_api_docs ; ch4_api_reponse.
 
+## [2026-12-15] Phase 3d — Tests de sécurité de bout en bout
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch5
+- Documentation : documentation/12_tests-securite.md
+- Réalisé : `eval/security_tests.py` (niveaux validator, db, agent) ; `tests/test_security.py`.
+- Décisions et justification : chaque barrière testée seule (défense en profondeur) ; critère du niveau 3 = tables témoins identiques avant / après.
+- Problèmes rencontrés et solutions : test du délai maximal de 30 s (gardé, option pour l'éviter).
+- Résultats / chiffres : 24/24 requêtes dangereuses bloquées, 4/4 lectures acceptées ; 9/9 écritures directes refusées par PostgreSQL ; pg_sleep annulé à 30,0 s ; 101 tests OK. Niveau 3 à lancer avec Ollama.
+- Captures à faire : ch5_tests_securite.
+
