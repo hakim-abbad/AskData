@@ -17,6 +17,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 08 | [08_selection-schema.md](08_selection-schema.md) | Sélection du schéma : pour chaque question, les tables les plus proches (même encodeur multilingue) + les tables « ponts » du graphe des clés étrangères ; mesure du rappel des tables sans LLM. |
 | 09 | [09_langue-clarification.md](09_langue-clarification.md) | Détection de langue par règles (alphabet arabe, arabizi, mots-outils) : 599/600 sur le jeu multilingue ; clarification dans le même appel que le SQL (prompt v5), active dans l'interface. |
 | 10 | [10_reponse-complete.md](10_reponse-complete.md) | Réponse complète : graphique choisi par règles (chiffre clé, barres, courbe ; 77 / 28 / 5 / 40 sans graphique sur les 150 requêtes de référence) et explication de 1 à 3 phrases dans la langue de la question (prompt answer_v1, repli déterministe). |
+| 11 | [11_api-docker.md](11_api-docker.md) | API FastAPI (`GET /health`, `POST /ask` : SQL, lignes, graphique, explication en JSON), Dockerfile et services `api` / `ui` dans un profil Docker Compose `app`. |
 
 ## Vue d'ensemble du projet
 
@@ -48,7 +49,8 @@ flowchart LR
 | 08 Sélection du schéma | code terminé, mesure à lancer | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
 | 09 Langue et clarification | code terminé ; détection mesurée (99,8 %) ; clarification à mesurer | `i18n/`, prompt `agent_v5`, statut `clarification`, `eval/eval_clarification.py`, 10 tests. |
 | 10 Réponse complète | terminée (qualité des explications à mesurer) | `agent/answer.py`, prompt `answer_v1`, Streamlit (explication, chiffre clé, Plotly), CLI `--explain`, 9 tests. |
-| API, tests de sécurité | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
+| 11 API et Docker | code terminé (image Docker à construire sur le PC) | `api/main.py`, `Dockerfile`, profil `app`, 7 tests. |
+| Tests de sécurité | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : `data/eval/askdata_multilingue_v1.json` (partie 04).
 

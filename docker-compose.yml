@@ -20,5 +20,46 @@ services:
       retries: 10
       start_period: 10s
 
+  # --- Application (partie 11) : démarrée seulement avec « --profile app » ---
+  # docker compose --profile app up -d --build
+  # Ollama tourne sur la machine hôte (carte graphique) : host.docker.internal.
+  api:
+    build: .
+    image: askdata-app
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL_DOCKER:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui:
+    build: .
+    image: askdata-app
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL_DOCKER:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["streamlit", "run", "src/askdata/ui/app.py", "--server.port", "8502",
+              "--server.address", "0.0.0.0", "--server.headless", "true"]
+    ports:
+      - "127.0.0.1:8502:8502"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   askdata_pgdata:

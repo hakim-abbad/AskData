@@ -169,3 +169,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : sur les 150 requêtes de référence : 77 chiffres clés, 28 barres, 5 courbes, 40 sans graphique ; 92 tests OK.
 - Captures à faire : ch4_reponse_complete_barres ; ch4_reponse_complete_kpi.
 
+## [2026-12-15] Phase 3c — API FastAPI et Docker Compose de l'application
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch4
+- Documentation : documentation/11_api-docker.md
+- Réalisé : `api/main.py` (create_app, GET /health, POST /ask, conversion JSON, verrou) ; Dockerfile + .dockerignore ; services api et ui (profil app) ; 7 tests.
+- Décisions et justification : même agent que l'interface ; statut métier dans un code 200, 422/503 pour les vraies erreurs ; Ollama reste sur l'hôte (GPU) ; profil pour ne pas changer `docker compose up -d`.
+- Problèmes rencontrés et solutions : Decimal/dates → JSON ; connexion psycopg non partageable → verrou ; image du service ui → build sur les deux services.
+- Résultats / chiffres : 99 tests OK ; essai réel (vrai agent + PostgreSQL, faux LLM) : /health ok, /ask 10 lignes, graphique en barres.
+- Captures à faire : ch4_api_docs ; ch4_api_reponse.
+
