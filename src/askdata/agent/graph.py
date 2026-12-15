@@ -34,10 +34,11 @@ from askdata.agent.prompts import load_prompt
 from askdata.agent.sql_extract import extract_sql
 from askdata.config import Settings, get_settings
 from askdata.db import connect, execute_query, extract_schema, render_schema
-from askdata.db.enrichment import enrich_schema
+from askdata.db.enrichment import add_table_comments, enrich_schema
 from askdata.db.executor import ExecutionResult
 from askdata.db.schema import DatabaseSchema
 from askdata.rag.examples import Example, format_examples
+from askdata.rag.schema_selector import SchemaSelector
 from askdata.tools.error_hints import repair_hints
 from askdata.tools.sql_validator import validate_sql
 
@@ -75,6 +76,10 @@ class GraphAgent(BaselineAgent):
         examples: objet qui fournit les exemples dynamiques (askdata.rag.ExampleRetriever,
             méthode `search(question, k)`) ; à utiliser avec le prompt agent_v4.
         n_examples: nombre d'exemples ajoutés au prompt (0 = aucun).
+        select_tables: sélection du schéma (askdata.rag.schema_selector) : nombre de tables
+            gardées par similarité avec la question, avant ajout des tables « ponts »
+            (0 = schéma complet). Sans effet sur une base de moins de 15 tables.
+        embedder: encodeur partagé (sinon celui de `examples`, sinon un nouveau).
         llm_fn / executor: dépendances injectables (tests sans LLM ni base).
     """
 
@@ -88,7 +93,8 @@ class GraphAgent(BaselineAgent):
                  llm_fn: Callable[..., llm.LLMResponse] | None = None,
                  executor: Callable[..., ExecutionResult] | None = None,
                  enrich: bool = False, descriptions_dir: Path | None = None,
-                 examples: Any = None, n_examples: int = 3):
+                 examples: Any = None, n_examples: int = 3,
+                 select_tables: int = 0, embedder: Any = None):
         self.settings = settings or get_settings()
         self.model = model or self.settings.llm_model
         self.row_limit = row_limit or self.settings.row_limit
@@ -111,6 +117,20 @@ class GraphAgent(BaselineAgent):
         self.examples = examples
         self.n_examples = n_examples if examples is not None else 0
         self._last_examples: list[Example] = []
+        self._qualify, self._annotate = qualify, enrich
+        self.selector: SchemaSelector | None = None
+        self._last_tables: list[str] = []
+        if select_tables > 0:
+            if self.conn is not None:
+                add_table_comments(self.conn, self.schema)
+            if embedder is None:
+                embedder = getattr(examples, "embedder", None)
+            if embedder is None:
+                from askdata.rag.embeddings import Embedder
+
+                embedder = Embedder(self.settings.embedding_model,
+                                    device=self.settings.embedding_device)
+            self.selector = SchemaSelector(self.schema, embedder, top_k=select_tables)
         self.graph = self._build_graph()
 
     def build_messages(self, question: str, evidence: str | None = None) -> list[dict]:
@@ -122,7 +142,13 @@ class GraphAgent(BaselineAgent):
                 self._last_examples = self.examples.search(question, self.n_examples)
             except Exception:  # banque indisponible : l'agent continue sans exemples
                 self._last_examples = []
-        return self.prompt.messages(schema=self.schema_text, question=question.strip(),
+        schema_text = self.schema_text
+        self._last_tables = []
+        if self.selector is not None and self.selector.active:
+            sub = self.selector.select(question)
+            self._last_tables = [t.full_name for t in sub.tables]
+            schema_text = render_schema(sub, qualify=self._qualify, annotate=self._annotate)
+        return self.prompt.messages(schema=schema_text, question=question.strip(),
                                     evidence_block=evidence_block,
                                     examples_block=format_examples(self._last_examples))
 
@@ -229,5 +255,6 @@ class GraphAgent(BaselineAgent):
             completion_tokens=final.get("completion_tokens"),
             attempts=max(1, final.get("attempt", 1)), trace=final.get("trace", []),
             examples=[e.as_dict() for e in self._last_examples],
+            tables=self._last_tables,
             latency_s=time.perf_counter() - t0,
         )

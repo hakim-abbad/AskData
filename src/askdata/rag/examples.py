@@ -73,7 +73,8 @@ class ExampleRetriever:
         if self.bank_model and self.bank_model != model:
             raise ValueError(f"La banque a été encodée avec {self.bank_model}, pas {model} : "
                              "reconstruire la banque ou changer EMBEDDING_MODEL.")
-        self.embedder = embedder or Embedder(self.bank_model or model)
+        self.embedder = embedder or Embedder(self.bank_model or model,
+                                             device=self.settings.embedding_device)
 
     def search(self, question: str, k: int = 3) -> list[Example]:
         if k <= 0:

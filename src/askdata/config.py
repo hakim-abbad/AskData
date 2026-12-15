@@ -39,7 +39,9 @@ class Settings(BaseModel):
 
     # --- Exemples dynamiques (RAG) ---
     embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_device: str = "cpu"        # la carte graphique (4 Go) est occupée par le LLM
     n_examples: int = 3                  # exemples ajoutés au prompt (0 = désactivé)
+    select_tables: int = 0               # sélection du schéma : tables gardées (0 = toutes)
 
     # --- Suivi d'expériences ---
     mlflow_tracking_uri: str = "sqlite:///mlflow.db"
@@ -60,7 +62,9 @@ def get_settings() -> Settings:
         bird_db=e("BIRD_DB", s.bird_db),
         rag_db=e("RAG_DB", s.rag_db),
         embedding_model=e("EMBEDDING_MODEL", s.embedding_model),
+        embedding_device=e("EMBEDDING_DEVICE", s.embedding_device),
         n_examples=int(e("N_EXAMPLES", s.n_examples)),
+        select_tables=int(e("SELECT_TABLES", s.select_tables)),
         statement_timeout_s=int(e("SQL_STATEMENT_TIMEOUT_S", s.statement_timeout_s)),
         row_limit=int(e("SQL_ROW_LIMIT", s.row_limit)),
         llm_model=e("LLM_MODEL", s.llm_model),

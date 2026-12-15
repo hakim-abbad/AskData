@@ -14,6 +14,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 05 | [05_schema-enrichi.md](05_schema-enrichi.md) | Schéma enrichi : descriptions utiles des colonnes (commentaires PostgreSQL, fichiers de BIRD) et valeurs réellement stockées (catégories complètes, exemples de noms), filtrées pour garder le prompt court ; prompt v3, option --enrich. **BIRD 50,6 %** (+3,2 points). |
 | 06 | [06_fine-tuning-lora-colab.md](06_fine-tuning-lora-colab.md) | Préparation du fine-tuning QLoRA de qwen2.5-coder 7B sur Google Colab : 8 659 exemples Spider train convertis en PostgreSQL au format de l'agent, notebook Unsloth (perte sur la réponse seule), export GGUF Q4_K_M et Modelfile Ollama. |
 | 07 | [07_exemples-dynamiques.md](07_exemples-dynamiques.md) | Exemples dynamiques : banque de 8 604 paires question → SQL (Spider train) encodées avec un modèle multilingue et stockées dans pgvector (index HNSW) ; les 3 plus proches de chaque question sont ajoutés au prompt (v4). Correction d'un piège de conversion touchant un tiers des requêtes Spider. |
+| 08 | [08_selection-schema.md](08_selection-schema.md) | Sélection du schéma : pour chaque question, les tables les plus proches (même encodeur multilingue) + les tables « ponts » du graphe des clés étrangères ; mesure du rappel des tables sans LLM. |
 
 ## Vue d'ensemble du projet
 
@@ -42,7 +43,8 @@ flowchart LR
 | 05 Schéma enrichi | terminée | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. BIRD **50,6 %**. |
 | 06 Fine-tuning (Colab) | données prêtes, entraînement à lancer sur Colab | `training/prepare_dataset.py` (8 227 train / 432 validation), `training/finetune_lora_colab.ipynb`, `training/Modelfile`. |
 | 07 Exemples dynamiques | code terminé, évaluation à lancer | `rag/` (embeddings, banque pgvector, recherche), `scripts/build_example_bank.py`, prompt `agent_v4`, option `--examples`, 6 tests. |
-| Sélection du schéma (RAG), langue/clarification, réponse complète, API | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
+| 08 Sélection du schéma | code terminé, mesure à lancer | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
+| Langue/clarification, réponse complète, API, tests de sécurité | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : `data/eval/askdata_multilingue_v1.json` (partie 04).
 
@@ -57,6 +59,7 @@ Tableau d'ablations (BIRD mini-dev, 500 questions, execution accuracy) :
 | + auto-correction (agent v2, 3 essais) | **47,4 %** | 62,2 % | 44,0 % | 34,3 % | `fd93cb95897544de9788d99c9ac70665` |
 | + schéma enrichi (prompt v3, `--enrich`) | **50,6 %** | 62,2 % | 49,2 % | 37,3 % | `7b9ff659c4a84c73960de1c9ca44995e` |
 | + exemples dynamiques (prompt v4, `--examples 3`) | à mesurer | | | | |
+| + sélection du schéma (`--select-tables`) | sans effet sur BIRD (bases de 3 à 13 tables) ; mesurée sur AdventureWorks | | | | |
 | + fine-tuning LoRA | à mesurer | | | | |
 
 Voir aussi : [journal du rapport](../docs/rapport/JOURNAL.md) · [plan du rapport](../docs/rapport/PLAN_RAPPORT.md).

@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--enrich", action="store_true")
     p.add_argument("--examples", type=int, default=0,
                    help="N exemples dynamiques (banque pgvector, prompt v4)")
+    p.add_argument("--select-tables", type=int, default=0,
+                   help="sélection du schéma : N tables gardées par similarité (0 = toutes)")
     args = p.parse_args(argv)
 
     extra = {"enrich": True, "prompt_version": ENRICHED_PROMPT_VERSION} if args.enrich else {}
@@ -67,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
         retriever = ExampleRetriever()
         extra |= {"examples": retriever, "n_examples": args.examples,
                   "prompt_version": EXAMPLES_PROMPT_VERSION}
+    if args.select_tables:
+        extra["select_tables"] = args.select_tables
     with make_agent(args.agent, max_attempts=args.max_attempts, **extra) as agent:
         if args.show_prompt:
             for m in agent.build_messages(args.question):

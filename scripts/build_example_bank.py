@@ -132,7 +132,7 @@ def main() -> int:
         print(f"[ok] Spider train : {stats['lues']} questions lues, "
               f"{stats['doublon']} doublons et {stats['conversion impossible']} requêtes "
               f"non convertibles écartés -> {len(pairs)} exemples")
-        embedder = Embedder(settings.embedding_model)
+        embedder = Embedder(settings.embedding_model, device=settings.embedding_device)
         print(f"[..] encodage avec {settings.embedding_model} (premier usage : "
               "téléchargement du modèle, ~470 Mo)")
         vecs = embedder.encode([x["question"] for x in pairs])

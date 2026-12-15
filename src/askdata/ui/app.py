@@ -35,17 +35,19 @@ def get_agent() -> GraphAgent:
     # Schéma enrichi (descriptions + valeurs réelles) : aide le modèle à choisir les bonnes
     # colonnes et les bonnes valeurs de filtre (documentation/05).
     # Exemples dynamiques (documentation/07) si la banque pgvector est construite.
+    # Sélection du schéma (documentation/08) si SELECT_TABLES > 0 dans .env.
     settings = get_settings()
+    sel = {"select_tables": settings.select_tables} if settings.select_tables > 0 else {}
     if settings.n_examples > 0:
         try:
             from askdata.rag import ExampleRetriever
 
             retriever = ExampleRetriever(settings)
             return make_agent("graph", enrich=True, prompt_version=EXAMPLES_PROMPT_VERSION,
-                              examples=retriever, n_examples=settings.n_examples)
+                              examples=retriever, n_examples=settings.n_examples, **sel)
         except Exception:  # banque absente : agent sans exemples
             pass
-    return make_agent("graph", enrich=True, prompt_version=ENRICHED_PROMPT_VERSION)
+    return make_agent("graph", enrich=True, prompt_version=ENRICHED_PROMPT_VERSION, **sel)
 
 
 settings = get_settings()
@@ -104,6 +106,10 @@ if submitted and question.strip():
                 st.code(step["sql"] or "(aucune requête)", language="sql")
                 if step["error"]:
                     st.caption(step["error"])
+    if result.tables:
+        with st.expander(f"Tables envoyées au LLM ({len(result.tables)} sur "
+                         f"{len(agent.schema.tables)})"):
+            st.write(", ".join(result.tables))
     if result.examples:
         with st.expander(f"Exemples similaires ajoutés au prompt ({len(result.examples)})"):
             for ex in result.examples:

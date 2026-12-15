@@ -78,6 +78,32 @@ def add_pg_comments(conn: psycopg.Connection, schema: DatabaseSchema) -> int:
     return n
 
 
+_Q_TABLE_COMMENTS = """
+SELECT n.nspname, c.relname, d.description
+FROM pg_description d
+JOIN pg_class c ON c.oid = d.objoid AND d.objsubid = 0 AND c.relkind IN ('r', 'p')
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE %(schemas)s::text[] IS NULL OR n.nspname = ANY(%(schemas)s)
+"""
+
+
+def add_table_comments(conn: psycopg.Connection, schema: DatabaseSchema) -> int:
+    """Copie le commentaire PostgreSQL de chaque table dans `Table.description`.
+
+    Il n'est pas affiché dans le prompt : il sert à la sélection du schéma (askdata.rag),
+    pour décrire la table en mots (« General sales order information »).
+    """
+    schemas = sorted({t.schema_name for t in schema.tables}) or None
+    by_name = {(t.schema_name, t.name): t for t in schema.tables}
+    n = 0
+    for nsp, rel, desc in conn.execute(_Q_TABLE_COMMENTS, {"schemas": schemas}):
+        t = by_name.get((nsp, rel))
+        if t is not None and desc:
+            t.description = _clean(desc)
+            n += 1
+    return n
+
+
 def _read_csv(path: Path) -> list[dict[str, str]]:
     for enc in ("utf-8-sig", "cp1252"):
         try:

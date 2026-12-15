@@ -35,3 +35,4 @@ class AgentResult(BaseModel):
     attempts: int = 1                  # nombre d'appels de génération (1 = sans correction)
     trace: list[dict[str, Any]] = Field(default_factory=list)  # une entrée par tentative
     examples: list[dict[str, Any]] = Field(default_factory=list)  # exemples ajoutés au prompt
+    tables: list[str] = Field(default_factory=list)  # tables gardées (sélection du schéma)

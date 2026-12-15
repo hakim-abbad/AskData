@@ -54,6 +54,7 @@ class ForeignKey(BaseModel):
 class Table(BaseModel):
     schema_name: str
     name: str
+    description: str | None = None      # commentaire de la table (sélection du schéma)
     columns: list[Column] = Field(default_factory=list)
     primary_key: list[str] = Field(default_factory=list)
     foreign_keys: list[ForeignKey] = Field(default_factory=list)

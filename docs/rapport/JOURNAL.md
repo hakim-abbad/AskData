@@ -129,3 +129,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : 8 604 exemples (55 doublons, 0 conversion impossible) ; chaîne complète vérifiée sur PostgreSQL 16 + pgvector avec un encodeur de test (recherche 1-2 ms, écriture refusée au lecteur) ; 66 tests OK, ruff OK ; scores BIRD et multilingue à mesurer.
 - Captures à faire : ch5_build_example_bank ; ch5_streamlit_exemples ; ch6_bird_exemples.
 
+## [2026-12-15] Phase 2e — Sélection du schéma
+- Auteur : Hakim
+- Chapitre du rapport : Ch2, Ch3, Ch5.2, Ch6
+- Documentation : documentation/08_selection-schema.md
+- Réalisé : `rag/schema_selector.py` (k tables les plus proches + tables ponts par plus court chemin FK, plafond 14, FK filtrées) ; commentaires des tables (`add_table_comments`) ; encodage « query » / « passage » ; option `--select-tables` (CLI, run_bird, run_askdata) et `SELECT_TABLES` (interface) ; `eval/eval_schema_selection.py` (rappel des tables sans LLM) ; encodeur sur le processeur par défaut ; 6 tests.
+- Décisions et justification : similarité plutôt qu'un appel LLM (rapide, multilingue) ; tables ponts pour garder les jointures ; vecteurs des tables en mémoire (68 tables) ; pas de sélection sous 15 tables (BIRD) ; option désactivée par défaut jusqu'à la mesure.
+- Problèmes rencontrés et solutions : plafond dépassable sans chemin FK (corrigé, test) ; carte graphique occupée par le LLM (encodeur sur CPU).
+- Résultats / chiffres : 150 requêtes de référence = 1,5 table en moyenne (max 4) ; 68/68 tables commentées ; chaîne vérifiée avec un encodeur de test ; 72 tests OK ; rappel réel et score à mesurer.
+- Captures à faire : ch5_selection_tables_streamlit ; ch6_rappel_selection.
+
