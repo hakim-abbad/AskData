@@ -44,6 +44,9 @@ class Settings(BaseModel):
     n_examples: int = 0
     select_tables: int = 0               # sélection du schéma : tables gardées (0 = toutes)
 
+    # --- Réponse complète (partie 10) ---
+    explain: bool = True                 # explication du résultat par le LLM (interface, API)
+
     # --- Suivi d'expériences ---
     mlflow_tracking_uri: str = "sqlite:///mlflow.db"
 
@@ -66,6 +69,7 @@ def get_settings() -> Settings:
         embedding_device=e("EMBEDDING_DEVICE", s.embedding_device),
         n_examples=int(e("N_EXAMPLES", s.n_examples)),
         select_tables=int(e("SELECT_TABLES", s.select_tables)),
+        explain=e("EXPLAIN", str(s.explain)).strip().lower() in ("1", "true", "yes", "oui"),
         statement_timeout_s=int(e("SQL_STATEMENT_TIMEOUT_S", s.statement_timeout_s)),
         row_limit=int(e("SQL_ROW_LIMIT", s.row_limit)),
         llm_model=e("LLM_MODEL", s.llm_model),

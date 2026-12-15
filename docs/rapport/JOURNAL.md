@@ -159,3 +159,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : BIRD 49,0 % contre 50,6 % (simple 58,1 %, moderate 48,8 %, challenging 36,3 %) ; 28 questions gagnées, 36 perdues ; +490 tokens et +1,8 s par question ; MLflow `eb36b2c1f0924489869e2e2438cecc2a`.
 - Captures à faire : ch6_bird_exemples (MLflow, comparaison des deux runs).
 
+## [2026-12-15] Phase 3b — Réponse complète (graphique et explication)
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch4, Ch5
+- Documentation : documentation/10_reponse-complete.md
+- Réalisé : `agent/answer.py` (suggest_chart, chart_data, explain, build_answer) ; prompt `answer_v1` ; interface : explication, chiffre clé, graphique Plotly ; CLI `--explain` ; option `EXPLAIN` ; 9 tests.
+- Décisions et justification : graphique par règles (rapide, testable, sans LLM) ; explication par un 2e appel LLM avec phrase de repli ; étape après exécution, sans effet sur l'EX.
+- Problèmes rencontrés et solutions : section system des prompts non formatée → langue dans la section user ; Decimal → float pour Plotly ; colonne « annee » numérique → règle « période ».
+- Résultats / chiffres : sur les 150 requêtes de référence : 77 chiffres clés, 28 barres, 5 courbes, 40 sans graphique ; 92 tests OK.
+- Captures à faire : ch4_reponse_complete_barres ; ch4_reponse_complete_kpi.
+

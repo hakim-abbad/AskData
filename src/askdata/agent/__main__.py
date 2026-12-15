@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--enrich", action="store_true")
     p.add_argument("--examples", type=int, default=0,
                    help="N exemples dynamiques (banque pgvector, prompt v4)")
+    p.add_argument("--explain", action="store_true",
+                   help="explication du résultat dans la langue de la question (partie 10)")
     p.add_argument("--select-tables", type=int, default=0,
                    help="sélection du schéma : N tables gardées par similarité (0 = toutes)")
     args = p.parse_args(argv)
@@ -92,6 +94,12 @@ def main(argv: list[str] | None = None) -> int:
     if result.status == "ok":
         print_table(result.columns, result.rows, args.max_rows)
         print(f"\n{result.row_count} ligne(s){' (tronqué)' if result.truncated else ''}")
+        if args.explain:
+            from askdata.agent.answer import build_answer
+
+            ans = build_answer(result)
+            print(f"Graphique proposé : {ans.chart.kind} ({ans.chart.reason})")
+            print(f"Explication ({ans.explanation_source}) : {ans.explanation}")
     else:
         print(f"[{result.status}] {result.error}")
     if result.attempts > 1:

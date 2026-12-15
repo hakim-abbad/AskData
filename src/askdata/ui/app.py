@@ -6,8 +6,10 @@ Lancement : uv run streamlit run src/askdata/ui/app.py
 from __future__ import annotations
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
+from askdata.agent.answer import build_answer, chart_data
 from askdata.agent.factory import make_agent
 from askdata.agent.graph import INTERACTIVE_PROMPT_VERSION, GraphAgent
 from askdata.config import get_settings
@@ -96,6 +98,25 @@ if submitted and question.strip():
     st.code(result.sql or "(aucune requête)", language="sql")
 
     if result.status == "ok":
+        # Réponse complète (documentation/10) : explication + graphique automatique
+        with st.spinner("Rédaction de l'explication..."):
+            answer = build_answer(result, settings=settings,
+                                  with_explanation=settings.explain)
+        if answer.explanation:
+            st.success(answer.explanation)
+        spec = answer.chart
+        if spec.kind == "kpi":
+            v = result.rows[0][0]
+            st.metric(spec.y, f"{float(v):,.2f}".replace(",", " ")
+                      if not isinstance(v, int) else f"{v:,}".replace(",", " "))
+        elif spec.kind in ("bar", "line"):
+            pts = pd.DataFrame(chart_data(spec, result.columns, result.rows))
+            fig = (px.bar if spec.kind == "bar" else px.line)(
+                pts, x="x", y="y", labels={"x": spec.x, "y": spec.y},
+                title=spec.title + (f" (top {spec.truncated_to})" if spec.truncated_to else ""),
+                **({"markers": True} if spec.kind == "line" else {}))
+            fig.update_traces(marker_color="#1F5C3A", line_color="#1F5C3A")
+            st.plotly_chart(fig, width="stretch")
         df = pd.DataFrame(result.rows, columns=result.columns)
         st.subheader(f"Résultat — {result.row_count} ligne(s)"
                      + (" (tronqué)" if result.truncated else ""))
