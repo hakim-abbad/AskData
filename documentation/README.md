@@ -13,7 +13,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 04 | [04_jeu-evaluation-multilingue.md](04_jeu-evaluation-multilingue.md) | Jeu d'évaluation propre au projet : 150 questions métier sur AdventureWorks en 4 versions parallèles (français, anglais, darija arabe, darija latin) avec une requête de référence commune vérifiée par exécution ; scripts de vérification et d'évaluation par langue. **EX 60,0 % en français, 66,0 % en anglais** (agent v2 + schéma enrichi) ; darija reportée. |
 | 05 | [05_schema-enrichi.md](05_schema-enrichi.md) | Schéma enrichi : descriptions utiles des colonnes (commentaires PostgreSQL, fichiers de BIRD) et valeurs réellement stockées (catégories complètes, exemples de noms), filtrées pour garder le prompt court ; prompt v3, option --enrich. **BIRD 50,6 %** (+3,2 points). |
 | 06 | [06_fine-tuning-lora-colab.md](06_fine-tuning-lora-colab.md) | Préparation du fine-tuning QLoRA de qwen2.5-coder 7B sur Google Colab : 8 659 exemples Spider train convertis en PostgreSQL au format de l'agent, notebook Unsloth (perte sur la réponse seule), export GGUF Q4_K_M et Modelfile Ollama. |
-| 07 | [07_exemples-dynamiques.md](07_exemples-dynamiques.md) | Exemples dynamiques : banque de 8 604 paires question → SQL (Spider train) encodées avec un modèle multilingue et stockées dans pgvector (index HNSW) ; les 3 plus proches de chaque question sont ajoutés au prompt (v4). Correction d'un piège de conversion touchant un tiers des requêtes Spider. |
+| 07 | [07_exemples-dynamiques.md](07_exemples-dynamiques.md) | Exemples dynamiques : banque de 8 604 paires question → SQL (Spider train) encodées avec un modèle multilingue et stockées dans pgvector (index HNSW) ; les 3 plus proches de chaque question sont ajoutés au prompt (v4). Correction d'un piège de conversion touchant un tiers des requêtes Spider. **Résultat négatif : BIRD 49,0 %** (−1,6 point) → désactivé par défaut. |
 | 08 | [08_selection-schema.md](08_selection-schema.md) | Sélection du schéma : pour chaque question, les tables les plus proches (même encodeur multilingue) + les tables « ponts » du graphe des clés étrangères ; mesure du rappel des tables sans LLM. |
 | 09 | [09_langue-clarification.md](09_langue-clarification.md) | Détection de langue par règles (alphabet arabe, arabizi, mots-outils) : 599/600 sur le jeu multilingue ; clarification dans le même appel que le SQL (prompt v5), active dans l'interface. |
 
@@ -43,7 +43,7 @@ flowchart LR
 | 04 Jeu multilingue | terminée (darija reportée) | `data/eval/askdata_multilingue_v1.json` (150 × 4), `eval/check_eval_set.py`, `eval/run_askdata.py`. Français 60,0 %, anglais 66,0 % ; évaluation de la darija reportée. |
 | 05 Schéma enrichi | terminée | `db/enrichment.py`, `render_schema(annotate=True)`, prompt `agent_v3`, 3 tests ; Streamlit l'utilise. BIRD **50,6 %**. |
 | 06 Fine-tuning (Colab) | données prêtes, entraînement à lancer sur Colab | `training/prepare_dataset.py` (8 227 train / 432 validation), `training/finetune_lora_colab.ipynb`, `training/Modelfile`. |
-| 07 Exemples dynamiques | code terminé, évaluation à lancer | `rag/` (embeddings, banque pgvector, recherche), `scripts/build_example_bank.py`, prompt `agent_v4`, option `--examples`, 6 tests. |
+| 07 Exemples dynamiques | terminée — mesurée, écartée par défaut (BIRD 49,0 % contre 50,6 %) | `rag/` (embeddings, banque pgvector, recherche), `scripts/build_example_bank.py`, prompt `agent_v4`, option `--examples`, 6 tests. |
 | 08 Sélection du schéma | code terminé, mesure à lancer | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
 | 09 Langue et clarification | code terminé ; détection mesurée (99,8 %) ; clarification à mesurer | `i18n/`, prompt `agent_v5`, statut `clarification`, `eval/eval_clarification.py`, 10 tests. |
 | Réponse complète, API, tests de sécurité | à venir | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
@@ -60,7 +60,7 @@ Tableau d'ablations (BIRD mini-dev, 500 questions, execution accuracy) :
 | + prompt v2, mots réservés guillemetés (agent v2, 1 essai) | 43,8 % | 60,1 % | 39,6 % | 30,4 % | `01c5d6932fd442ee94de927228034d9e` |
 | + auto-correction (agent v2, 3 essais) | **47,4 %** | 62,2 % | 44,0 % | 34,3 % | `fd93cb95897544de9788d99c9ac70665` |
 | + schéma enrichi (prompt v3, `--enrich`) | **50,6 %** | 62,2 % | 49,2 % | 37,3 % | `7b9ff659c4a84c73960de1c9ca44995e` |
-| + exemples dynamiques (prompt v4, `--examples 3`) | à mesurer | | | | |
+| + exemples dynamiques (prompt v4, `--examples 3`) — **écarté** | 49,0 % | 58,1 % | 48,8 % | 36,3 % | `eb36b2c1f0924489869e2e2438cecc2a` |
 | + sélection du schéma (`--select-tables`) | sans effet sur BIRD (bases de 3 à 13 tables) ; mesurée sur AdventureWorks | | | | |
 | + fine-tuning LoRA | à mesurer | | | | |
 

@@ -40,7 +40,7 @@ class Settings(BaseModel):
     # --- Exemples dynamiques (RAG) ---
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_device: str = "cpu"        # la carte graphique (4 Go) est occupée par le LLM
-    n_examples: int = 3                  # exemples ajoutés au prompt (0 = désactivé)
+    n_examples: int = 0                  # exemples ajoutés au prompt (0 = désactivé ; BIRD : 49,0 % avec 3 contre 50,6 % sans, documentation/07)
     select_tables: int = 0               # sélection du schéma : tables gardées (0 = toutes)
 
     # --- Suivi d'expériences ---

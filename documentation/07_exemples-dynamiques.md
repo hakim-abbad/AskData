@@ -190,7 +190,30 @@ Lecture :
 - **Darija** : distances nettement plus grandes (0,217) ; le 1er exemple a la bonne structure (compter par pays), les deux autres sont faibles. Le modèle connaît peu la darija et la banque est uniquement en anglais : c'est la langue où les exemples aident le moins.
 - **Durée** : le premier appel (3,8 s) charge le modèle ; ensuite une recherche prend environ 45 ms (encodage + recherche HNSW), négligeable devant la génération SQL.
 
-**RESULTATS_A_COMPLETER** : score BIRD avec `--examples 3` comparé à 50,6 % ; score du jeu multilingue (français, anglais) comparé à 60,0 % / 66,0 %.
+### Score BIRD mini-dev avec 3 exemples (2026-12-15)
+
+Commande : `uv run python eval/run_bird.py --agent graph --enrich --examples 3` (prompt v4, 3 essais), comparée au meilleur run précédent (prompt v3, schéma enrichi, sans exemples). Run MLflow `eb36b2c1f0924489869e2e2438cecc2a`, durée totale 1 h 47.
+
+| | Sans exemples (v3) | Avec 3 exemples (v4) |
+|---|---|---|
+| **EX global (500)** | **50,6 %** | **49,0 %** |
+| simple (148) | 62,2 % | 58,1 % |
+| moderate (250) | 49,2 % | 48,8 % |
+| challenging (102) | 37,3 % | 36,3 % |
+| erreurs d'exécution | 29 | 37 |
+| tokens du prompt (moyenne) | 3 356 | 3 845 |
+| temps par question (moyenne / médiane) | 11,0 s / 7,5 s | 12,8 s / 8,4 s |
+
+Comparaison question par question (498 questions distinctes) : **28 gagnées, 36 perdues** (252 → 244 justes). L'écart (−1,6 point) n'est pas statistiquement significatif (test du signe sur les 64 questions qui changent : p ≈ 0,4), mais il n'y a **aucun gain** et chaque question coûte environ 1,8 s et 490 tokens de plus.
+
+Cas réels de questions perdues :
+- « Membres ayant grandi dans l'État de l'Illinois » : sans exemples `state = 'Illinois'` (juste) ; avec exemples `state = 'IL'` (aucune ligne).
+- « Combien de villes dans Orange County, Virginie ? » : les trois exemples parlaient de compter des comtés ; le modèle a écrit `city = 'Orange County'` au lieu de `county = 'Orange County'`.
+- « Les PME paient-elles plus en couronnes qu'en euros ? » : guidé par un exemple sur des factures, le modèle est passé par la table des transactions au lieu de compter les clients.
+
+**Décision : les exemples dynamiques sont désactivés par défaut** (`N_EXAMPLES=0`). Le code, la banque et l'option `--examples` restent disponibles. C'est un **résultat négatif** assumé : l'idée était raisonnable, elle a été mesurée et écartée.
+
+Le jeu multilingue n'a pas été relancé avec les exemples (une heure de calcul pour une conclusion très probablement identique ; la priorité est l'évaluation de la darija).
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -203,7 +226,8 @@ Lecture :
 
 ## 10. Limites connues et prochaines étapes
 
-- Les exemples viennent de bases Spider, plus simples que BIRD : leur effet sur les questions difficiles est incertain, d'où la mesure avant de garder l'option.
+- Les exemples viennent de bases Spider (autres bases, SQL plus simple) : sur BIRD ils n'aident pas (49,0 % contre 50,6 %). Le modèle copie des valeurs ou des structures d'une autre base ; et BIRD fournit déjà un indice par question (« evidence »), plus utile qu'un exemple étranger.
+- Pistes non testées : des exemples tirés de la **même** base que la question (par exemple une petite banque écrite sur AdventureWorks), ou le masquage des noms propres et des valeurs avant l'encodage.
 - La similarité porte sur les mots de la question : deux questions de même structure sur des sujets différents peuvent être jugées éloignées. Une variante consiste à masquer les noms propres et les valeurs avant l'encodage.
 - Le premier appel charge le modèle d'embeddings (quelques secondes).
 - Prochaine étape : **sélection du schéma** (ne garder que les tables utiles), qui réutilisera le même modèle d'embeddings et pgvector.

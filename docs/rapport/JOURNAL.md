@@ -149,3 +149,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : détection 599/600 sur le jeu multilingue (fr 150, en 150, darija arabe 150, darija latin 149) — optimiste car liste écrite en connaissant le jeu ; 10/10 sur des phrases nouvelles ; 83 tests OK ; clarification à mesurer.
 - Captures à faire : ch5_clarification_streamlit ; ch5_langue_detectee.
 
+## [2026-12-15] Phase 2d — Mesure des exemples dynamiques (résultat négatif)
+- Auteur : Hakim
+- Chapitre du rapport : Ch6
+- Documentation : documentation/07_exemples-dynamiques.md
+- Réalisé : banque construite avec le vrai modèle (recherches de contrôle : anglais d=0,023, français d=0,107, darija d=0,217) ; BIRD mini-dev complet avec `--examples 3`.
+- Décisions et justification : exemples désactivés par défaut (`N_EXAMPLES=0`) car aucun gain mesuré ; code et option conservés ; jeu multilingue non relancé (priorité à la darija).
+- Problèmes rencontrés et solutions : exemples issus d'autres bases qui induisent le modèle en erreur (valeurs, tables) — documenté avec cas réels.
+- Résultats / chiffres : BIRD 49,0 % contre 50,6 % (simple 58,1 %, moderate 48,8 %, challenging 36,3 %) ; 28 questions gagnées, 36 perdues ; +490 tokens et +1,8 s par question ; MLflow `eb36b2c1f0924489869e2e2438cecc2a`.
+- Captures à faire : ch6_bird_exemples (MLflow, comparaison des deux runs).
+
