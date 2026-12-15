@@ -12,6 +12,7 @@ Status = Literal[
     "no_sql",           # aucune requête trouvée dans la réponse du LLM
     "invalid_sql",      # refusé par le validateur (syntaxe, écriture, plusieurs instructions)
     "execution_error",  # accepté par le validateur mais PostgreSQL a renvoyé une erreur
+    "clarification",    # question trop vague : l'agent demande une précision (interface)
 ]
 
 
@@ -36,3 +37,5 @@ class AgentResult(BaseModel):
     trace: list[dict[str, Any]] = Field(default_factory=list)  # une entrée par tentative
     examples: list[dict[str, Any]] = Field(default_factory=list)  # exemples ajoutés au prompt
     tables: list[str] = Field(default_factory=list)  # tables gardées (sélection du schéma)
+    language: str | None = None        # langue détectée : fr, en, darija_ar, darija_latn
+    clarification: str | None = None   # question posée à l'utilisateur (statut clarification)

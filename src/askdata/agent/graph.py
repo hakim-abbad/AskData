@@ -37,6 +37,7 @@ from askdata.db import connect, execute_query, extract_schema, render_schema
 from askdata.db.enrichment import add_table_comments, enrich_schema
 from askdata.db.executor import ExecutionResult
 from askdata.db.schema import DatabaseSchema
+from askdata.i18n import LANG_NAMES, detect_language
 from askdata.rag.examples import Example, format_examples
 from askdata.rag.schema_selector import SchemaSelector
 from askdata.tools.error_hints import repair_hints
@@ -45,6 +46,8 @@ from askdata.tools.sql_validator import validate_sql
 PROMPT_VERSION = "agent_v2"
 ENRICHED_PROMPT_VERSION = "agent_v3"  # v2 + explication des lignes « -- colonne: ... »
 EXAMPLES_PROMPT_VERSION = "agent_v4"  # v3 + exemples dynamiques (règle 10, {examples_block})
+INTERACTIVE_PROMPT_VERSION = "agent_v5"  # v4 + clarification (règle 11) + langue détectée
+CLARIFY_MARK = "CLARIFY:"
 REPAIR_PROMPT_VERSION = "repair_v1"
 DEFAULT_MAX_ATTEMPTS = 3
 
@@ -62,6 +65,7 @@ class AgentState(TypedDict, total=False):
     prompt_tokens: int
     completion_tokens: int
     trace: list[dict[str, Any]]
+    clarification: str | None     # question posée à l'utilisateur (statut clarification)
 
 
 class GraphAgent(BaselineAgent):
@@ -80,6 +84,8 @@ class GraphAgent(BaselineAgent):
             gardées par similarité avec la question, avant ajout des tables « ponts »
             (0 = schéma complet). Sans effet sur une base de moins de 15 tables.
         embedder: encodeur partagé (sinon celui de `examples`, sinon un nouveau).
+        clarify: autoriser le LLM à demander une précision au lieu de deviner (interface ;
+            prompt agent_v5). Désactivé en évaluation : une question de benchmark a une réponse.
         llm_fn / executor: dépendances injectables (tests sans LLM ni base).
     """
 
@@ -94,7 +100,7 @@ class GraphAgent(BaselineAgent):
                  executor: Callable[..., ExecutionResult] | None = None,
                  enrich: bool = False, descriptions_dir: Path | None = None,
                  examples: Any = None, n_examples: int = 3,
-                 select_tables: int = 0, embedder: Any = None):
+                 select_tables: int = 0, embedder: Any = None, clarify: bool = False):
         self.settings = settings or get_settings()
         self.model = model or self.settings.llm_model
         self.row_limit = row_limit or self.settings.row_limit
@@ -118,6 +124,8 @@ class GraphAgent(BaselineAgent):
         self.n_examples = n_examples if examples is not None else 0
         self._last_examples: list[Example] = []
         self._qualify, self._annotate = qualify, enrich
+        self.clarify = clarify
+        self._last_language: str | None = None
         self.selector: SchemaSelector | None = None
         self._last_tables: list[str] = []
         if select_tables > 0:
@@ -142,6 +150,7 @@ class GraphAgent(BaselineAgent):
                 self._last_examples = self.examples.search(question, self.n_examples)
             except Exception:  # banque indisponible : l'agent continue sans exemples
                 self._last_examples = []
+        self._last_language = detect_language(question)
         schema_text = self.schema_text
         self._last_tables = []
         if self.selector is not None and self.selector.active:
@@ -150,7 +159,8 @@ class GraphAgent(BaselineAgent):
             schema_text = render_schema(sub, qualify=self._qualify, annotate=self._annotate)
         return self.prompt.messages(schema=schema_text, question=question.strip(),
                                     evidence_block=evidence_block,
-                                    examples_block=format_examples(self._last_examples))
+                                    examples_block=format_examples(self._last_examples),
+                                    language=LANG_NAMES[self._last_language])
 
     # --- Nœuds du graphe -------------------------------------------------------------------
 
@@ -160,6 +170,14 @@ class GraphAgent(BaselineAgent):
         except llm.LLMError as exc:
             return {"status": "llm_error", "error": str(exc)}
         sql = extract_sql(resp.text)
+        if self.clarify and resp.text.strip().upper().startswith(CLARIFY_MARK):
+            ask = resp.text.strip()[len(CLARIFY_MARK):].strip().splitlines()[0].strip()
+            return {"attempt": state.get("attempt", 0) + 1, "raw": resp.text, "sql": None,
+                    "status": "clarification", "error": None, "clarification": ask,
+                    "llm_latency_s": state.get("llm_latency_s", 0.0) + resp.latency_s,
+                    "prompt_tokens": state.get("prompt_tokens", 0) + (resp.prompt_tokens or 0),
+                    "completion_tokens": (state.get("completion_tokens", 0)
+                                          + (resp.completion_tokens or 0))}
         return {
             "attempt": state.get("attempt", 0) + 1,
             "raw": resp.text,
@@ -203,7 +221,7 @@ class GraphAgent(BaselineAgent):
     # --- Routage ---------------------------------------------------------------------------
 
     def _after_generate(self, state: AgentState) -> str:
-        return END if state["status"] == "llm_error" else "validate"
+        return END if state["status"] in ("llm_error", "clarification") else "validate"
 
     def _after_validate(self, state: AgentState) -> str:
         return "execute" if state["status"] == "validated" else "record"
@@ -255,6 +273,7 @@ class GraphAgent(BaselineAgent):
             completion_tokens=final.get("completion_tokens"),
             attempts=max(1, final.get("attempt", 1)), trace=final.get("trace", []),
             examples=[e.as_dict() for e in self._last_examples],
-            tables=self._last_tables,
+            tables=self._last_tables, language=self._last_language,
+            clarification=final.get("clarification") if status == "clarification" else None,
             latency_s=time.perf_counter() - t0,
         )

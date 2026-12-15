@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from askdata.agent.factory import make_agent
-from askdata.agent.graph import ENRICHED_PROMPT_VERSION, EXAMPLES_PROMPT_VERSION, GraphAgent
+from askdata.agent.graph import INTERACTIVE_PROMPT_VERSION, GraphAgent
 from askdata.config import get_settings
 
 STATUS_MESSAGES = {
@@ -36,18 +36,19 @@ def get_agent() -> GraphAgent:
     # colonnes et les bonnes valeurs de filtre (documentation/05).
     # Exemples dynamiques (documentation/07) si la banque pgvector est construite.
     # Sélection du schéma (documentation/08) si SELECT_TABLES > 0 dans .env.
+    # Prompt agent_v5 : l'agent peut demander une précision si la question est trop vague
+    # (documentation/09), dans la langue détectée.
     settings = get_settings()
-    sel = {"select_tables": settings.select_tables} if settings.select_tables > 0 else {}
+    extra = {"select_tables": settings.select_tables} if settings.select_tables > 0 else {}
     if settings.n_examples > 0:
         try:
             from askdata.rag import ExampleRetriever
 
-            retriever = ExampleRetriever(settings)
-            return make_agent("graph", enrich=True, prompt_version=EXAMPLES_PROMPT_VERSION,
-                              examples=retriever, n_examples=settings.n_examples, **sel)
+            extra |= {"examples": ExampleRetriever(settings), "n_examples": settings.n_examples}
         except Exception:  # banque absente : agent sans exemples
             pass
-    return make_agent("graph", enrich=True, prompt_version=ENRICHED_PROMPT_VERSION, **sel)
+    return make_agent("graph", enrich=True, prompt_version=INTERACTIVE_PROMPT_VERSION,
+                      clarify=True, **extra)
 
 
 settings = get_settings()
@@ -82,6 +83,14 @@ with st.form("ask"):
 if submitted and question.strip():
     with st.spinner("Génération du SQL et exécution..."):
         result = agent.run(question)
+
+    LANG_LABELS = {"fr": "français", "en": "anglais", "darija_ar": "darija (alphabet arabe)",
+                   "darija_latn": "darija (lettres latines)"}
+    st.caption(f"Langue détectée : {LANG_LABELS.get(result.language, result.language)}")
+    if result.status == "clarification":
+        st.info(f"**Précision demandée** : {result.clarification}")
+        st.caption("Reformulez la question en ajoutant cette précision.")
+        st.stop()
 
     st.subheader("SQL généré")
     st.code(result.sql or "(aucune requête)", language="sql")

@@ -139,3 +139,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : 150 requêtes de référence = 1,5 table en moyenne (max 4) ; 68/68 tables commentées ; chaîne vérifiée avec un encodeur de test ; 72 tests OK ; rappel réel et score à mesurer.
 - Captures à faire : ch5_selection_tables_streamlit ; ch6_rappel_selection.
 
+## [2026-12-15] Phase 3a — Détection de langue et clarification
+- Auteur : Hakim
+- Chapitre du rapport : Ch3, Ch5.2, Ch6
+- Documentation : documentation/09_langue-clarification.md
+- Réalisé : `i18n.detect_language` (alphabet arabe, arabizi, mots-outils, langdetect en départage) ; prompt `agent_v5` (clarification + langue) ; statut `clarification`, champs `language` et `clarification` ; interface en v5 avec langue affichée et précision demandée ; `eval/eval_clarification.py` ; 10 tests.
+- Décisions et justification : règles plutôt qu'une bibliothèque (la darija n'est reconnue par aucune) ; clarification dans le même appel LLM ; désactivée en évaluation pour garder des scores comparables ; nouveau prompt plutôt que modifier v4.
+- Problèmes rencontrés et solutions : seuil de mots darija abaissé à 2 (une question manquée).
+- Résultats / chiffres : détection 599/600 sur le jeu multilingue (fr 150, en 150, darija arabe 150, darija latin 149) — optimiste car liste écrite en connaissant le jeu ; 10/10 sur des phrases nouvelles ; 83 tests OK ; clarification à mesurer.
+- Captures à faire : ch5_clarification_streamlit ; ch5_langue_detectee.
+
