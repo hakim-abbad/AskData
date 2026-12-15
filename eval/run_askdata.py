@@ -55,6 +55,7 @@ def evaluate(item: dict, lang: str, agent, gold, row_limit: int) -> dict:
         "prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
         "attempts": res.attempts, "trace": res.trace, "raw_llm_output": res.raw_llm_output,
         "examples": res.examples, "tables": res.tables,
+        "translated_question": res.translated_question,
     }
 
 
@@ -100,6 +101,8 @@ def main() -> int:
     p.add_argument("--select-tables", type=int, default=0,
                    help="sélection du schéma : N tables gardées par question (0 = toutes)")
     p.add_argument("--prompt-version", default=None)
+    p.add_argument("--translate", action="store_true",
+                   help="traduire d'abord la darija vers l'anglais (langue pivot)")
     p.add_argument("--langs", nargs="*", default=list(LANGS), choices=LANGS)
     p.add_argument("--limit", type=int, default=None, help="n'évaluer que les N premières")
     p.add_argument("--model", default=None)
@@ -107,7 +110,8 @@ def main() -> int:
     p.add_argument("--resume", type=Path, default=None)
     p.add_argument("--no-mlflow", action="store_true")
     args = p.parse_args()
-    if (args.enrich or args.examples or args.select_tables) and args.agent != "graph":
+    if (args.enrich or args.examples or args.select_tables or args.translate) \
+            and args.agent != "graph":
         p.error("--enrich, --examples et --select-tables demandent --agent graph")
     if args.prompt_version is None:
         args.prompt_version = ("baseline_v1" if args.agent == "baseline" else
@@ -131,6 +135,7 @@ def main() -> int:
         tag += "-enr" if args.enrich else ""
         tag += f"-ex{args.examples}" if args.examples else ""
         tag += f"-sel{args.select_tables}" if args.select_tables else ""
+        tag += "-tr" if args.translate else ""
         name = (f"askdata_{slug}_{tag}_{'-'.join(args.langs)}_n{len(items)}_{started}.jsonl")
         out = rb.RESULTS_DIR / name
         done = set()
@@ -150,6 +155,8 @@ def main() -> int:
               f"{retriever.size} exemples")
     if args.select_tables:
         extra |= {"select_tables": args.select_tables}
+    if args.translate:
+        extra |= {"translate": True}
     agent = make_agent(args.agent, max_attempts=args.max_attempts, conn=conn, settings=settings,
                        **extra,
                        model=model, prompt_version=args.prompt_version,
@@ -193,7 +200,8 @@ def main() -> int:
         "model": model, "agent": args.agent, "prompt_version": args.prompt_version,
         "max_attempts": args.max_attempts if args.agent == "graph" else 1,
         "enrich": args.enrich, "n_examples": args.examples,
-        "select_tables": args.select_tables, "langs": args.langs,
+        "select_tables": args.select_tables, "translate": args.translate,
+        "langs": args.langs,
         "predictions": out.name, "overall": overall,
         "per_lang": per_lang}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Résumé : {summary_path.relative_to(ROOT)}")
@@ -211,7 +219,8 @@ def main() -> int:
         mlflow.set_experiment(EXPERIMENT)
         label = args.agent + ("-enr" if args.enrich else "") + (
             f"-ex{args.examples}" if args.examples else "") + (
-            f"-sel{args.select_tables}" if args.select_tables else "")
+            f"-sel{args.select_tables}" if args.select_tables else "") + (
+            "-tr" if args.translate else "")
         with mlflow.start_run(run_name=f"{label}-{'-'.join(args.langs)}-n{len(items)}"):
             mlflow.set_tags({"dataset": "askdata-multilingue-v1", "git_commit": rb.git_commit()})
             mlflow.log_params({"model": model, "agent": args.agent,
@@ -219,6 +228,7 @@ def main() -> int:
                                "max_attempts": args.max_attempts, "enrich": args.enrich,
                                "n_examples": args.examples,
                                "select_tables": args.select_tables,
+                               "translate": args.translate,
                                "langs": ",".join(args.langs),
                                "limit": args.limit})
             mlflow.log_metrics({f"{lg}_{k}": float(v) for lg, m in per_lang.items()

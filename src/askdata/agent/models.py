@@ -39,3 +39,4 @@ class AgentResult(BaseModel):
     tables: list[str] = Field(default_factory=list)  # tables gardées (sélection du schéma)
     language: str | None = None        # langue détectée : fr, en, darija_ar, darija_latn
     clarification: str | None = None   # question posée à l'utilisateur (statut clarification)
+    translated_question: str | None = None  # traduction pivot envoyée au LLM (darija)

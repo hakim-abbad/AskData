@@ -38,6 +38,7 @@ from askdata.db.enrichment import add_table_comments, enrich_schema
 from askdata.db.executor import ExecutionResult
 from askdata.db.schema import DatabaseSchema
 from askdata.i18n import LANG_NAMES, detect_language
+from askdata.i18n.translate import translate_to_pivot
 from askdata.rag.examples import Example, format_examples
 from askdata.rag.schema_selector import SchemaSelector
 from askdata.tools.error_hints import repair_hints
@@ -86,6 +87,8 @@ class GraphAgent(BaselineAgent):
         embedder: encodeur partagé (sinon celui de `examples`, sinon un nouveau).
         clarify: autoriser le LLM à demander une précision au lieu de deviner (interface ;
             prompt agent_v5). Désactivé en évaluation : une question de benchmark a une réponse.
+        translate: traduire d'abord les questions en darija vers l'anglais (langue pivot,
+            prompt translate_v1) ; le français et l'anglais ne sont jamais traduits.
         llm_fn / executor: dépendances injectables (tests sans LLM ni base).
     """
 
@@ -100,7 +103,8 @@ class GraphAgent(BaselineAgent):
                  executor: Callable[..., ExecutionResult] | None = None,
                  enrich: bool = False, descriptions_dir: Path | None = None,
                  examples: Any = None, n_examples: int = 3,
-                 select_tables: int = 0, embedder: Any = None, clarify: bool = False):
+                 select_tables: int = 0, embedder: Any = None, clarify: bool = False,
+                 translate: bool = False):
         self.settings = settings or get_settings()
         self.model = model or self.settings.llm_model
         self.row_limit = row_limit or self.settings.row_limit
@@ -125,6 +129,9 @@ class GraphAgent(BaselineAgent):
         self._last_examples: list[Example] = []
         self._qualify, self._annotate = qualify, enrich
         self.clarify = clarify
+        self.translate = translate
+        self._last_translation: str | None = None
+        self._translation_latency = 0.0
         self._last_language: str | None = None
         self.selector: SchemaSelector | None = None
         self._last_tables: list[str] = []
@@ -151,6 +158,12 @@ class GraphAgent(BaselineAgent):
             except Exception:  # banque indisponible : l'agent continue sans exemples
                 self._last_examples = []
         self._last_language = detect_language(question)
+        self._last_translation, self._translation_latency = None, 0.0
+        if self.translate:
+            self._last_translation, self._translation_latency = translate_to_pivot(
+                question, self._last_language, self.settings, self.model, self._llm)
+        if self._last_translation:
+            question = self._last_translation
         schema_text = self.schema_text
         self._last_tables = []
         if self.selector is not None and self.selector.active:
@@ -268,12 +281,14 @@ class GraphAgent(BaselineAgent):
             columns=res.columns if res else [], rows=res.rows if res else [],
             row_count=len(res.rows) if res else 0, truncated=res.truncated if res else False,
             db_latency_s=res.latency_s if res else 0.0,
-            raw_llm_output=final.get("raw"), llm_latency_s=final.get("llm_latency_s", 0.0),
+            raw_llm_output=final.get("raw"),
+            llm_latency_s=final.get("llm_latency_s", 0.0) + self._translation_latency,
             prompt_tokens=final.get("prompt_tokens"),
             completion_tokens=final.get("completion_tokens"),
             attempts=max(1, final.get("attempt", 1)), trace=final.get("trace", []),
             examples=[e.as_dict() for e in self._last_examples],
             tables=self._last_tables, language=self._last_language,
             clarification=final.get("clarification") if status == "clarification" else None,
+            translated_question=self._last_translation,
             latency_s=time.perf_counter() - t0,
         )
