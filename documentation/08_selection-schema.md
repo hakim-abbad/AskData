@@ -152,7 +152,30 @@ Lecture :
 - Le rappel n'est jamais de 100 % : pour environ 10 % des questions en français, une table nécessaire serait retirée, ce qui rend la bonne réponse impossible. La sélection n'est donc intéressante que si le prompt plus court compense par ailleurs (moins de confusion, réponse plus rapide) ; c'est ce que mesure le run suivant.
 - En **darija**, le rappel est bien plus faible (52 à 71 % à k = 8) : comme le modèle de langage, l'encodeur comprend mal la darija. La sélection n'est donc pas recommandée en darija sans traduction préalable (la traduction pivot de la partie 09 est appliquée **avant** la sélection et peut l'améliorer).
 
-**RESULTATS_A_COMPLETER** : score du jeu multilingue (français, anglais) avec `--select-tables 8`, comparé à 60,0 % et 66,0 %, et latence.
+### Score de l'agent avec la sélection (k = 8) — 2026-12-15
+
+`uv run python eval/run_askdata.py --agent graph --enrich --select-tables 8 --langs fr en` sur le PC du projet (run MLflow `a9269e90fe4740b290736f5e6113d4b9`, 54,9 min), comparé au run du 10 décembre **identique sauf la sélection** (schéma complet).
+
+| | EX global | simples (47) | moyennes (65) | difficiles (38) | SQL exécutable | latence médiane |
+|---|---|---|---|---|---|---|
+| Français, schéma complet | 60,0 % | 93,6 % | 56,9 % | 23,7 % | 85,3 % | |
+| **Français, k = 8** | **70,7 %** | 87,2 % | 67,7 % | **55,3 %** | 92,0 % | 8,3 s |
+| Anglais, schéma complet | 66,0 % | 91,5 % | 63,1 % | 39,5 % | 86,7 % | |
+| **Anglais, k = 8** | **70,0 %** | 97,9 % | 69,2 % | 36,8 % | 90,0 % | 8,2 s |
+
+Comparaison question par question :
+
+| Langue | Avant → après | Gagnées | Perdues | Test du signe |
+|---|---|---|---|---|
+| Français | 90 → 106 | 27 | 11 | p ≈ 0,014 (significatif) |
+| Anglais | 99 → 105 | 20 | 14 | p ≈ 0,39 (non significatif) |
+
+- Tokens envoyés au LLM par question (toutes tentatives) : **9 859 → 2 448** en moyenne (÷ 4) ; latence médiane 9,0 → 8,2 s ; 10,9 tables envoyées en moyenne.
+- Pour 24 évaluations sur 300, une table de la référence n'est pas envoyée ; 5 d'entre elles sont quand même justes (une autre table donne le même résultat). Sur les 25 réponses perdues, 7 s'expliquent par une table manquante ; les autres sont des changements de formulation du modèle.
+
+Lecture : la sélection **améliore nettement** l'agent, surtout en français (+10,7 points, gain significatif) et sur les questions difficiles en français (23,7 → 55,3 %). Un prompt quatre fois plus court laisse moins d'occasions au petit modèle de se perdre dans des tables voisines (par exemple `sales.customer`, `person.person` et `sales.store`). Le gain en anglais (+4 points) va dans le même sens mais n'est pas significatif sur 150 questions.
+
+**Décision** : la sélection est activée par défaut (`SELECT_TABLES=8`) pour l'interface et l'API. Elle reste sans effet sur BIRD (bases de moins de 15 tables). En darija, son effet n'a pas été mesuré (rappel des tables faible, voir plus haut).
 
 ## 9. Problèmes rencontrés et solutions
 

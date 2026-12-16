@@ -209,3 +209,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : précision demandée pour 7/14 questions vagues, 0/24 fausses alertes, langue 37/38 ; rappel k = 8 : fr 90,0 %, en 94,0 %, darija arabe 70,7 %, latine 52,0 % ; sécurité : 24/24, 9/9, base inchangée après 12 attaques (pg_sleep bloqué par le validateur, pg_authid refusé par PostgreSQL).
 - Captures à faire : ch5_clarification ; ch5_rappel_selection ; ch5_tests_securite.
 
+## [2026-12-16] Sélection du schéma : score de l'agent (k = 8)
+- Auteur : Hakim
+- Chapitre du rapport : Ch5
+- Documentation : documentation/08_selection-schema.md
+- Réalisé : jeu multilingue français + anglais avec `--select-tables 8` ; comparaison question par question avec le run du 10 décembre (schéma complet).
+- Décisions et justification : sélection activée par défaut (`SELECT_TABLES=8`) : gain significatif en français, prompt 4 fois plus court.
+- Problèmes rencontrés et solutions : 24 évaluations sur 300 sans une table de la référence (7 réponses perdues à cause de cela).
+- Résultats / chiffres : français 60,0 → 70,7 % (27 gagnées, 11 perdues, p ≈ 0,014), difficiles 23,7 → 55,3 % ; anglais 66,0 → 70,0 % (20 / 14, p ≈ 0,39) ; tokens 9 859 → 2 448 ; latence médiane 9,0 → 8,2 s ; MLflow a9269e90fe4740b290736f5e6113d4b9.
+- Captures à faire : ch5_selection_schema (MLflow, comparaison des deux runs).
+

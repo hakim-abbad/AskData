@@ -42,7 +42,8 @@ class Settings(BaseModel):
     embedding_device: str = "cpu"        # la carte graphique (4 Go) est occupée par le LLM
     # exemples ajoutés au prompt (0 = désactivé ; BIRD 49,0 % avec 3 contre 50,6 % sans, doc 07)
     n_examples: int = 0
-    select_tables: int = 0               # sélection du schéma : tables gardées (0 = toutes)
+    # sélection du schéma (0 = toutes) ; 8 : fr 60,0 → 70,7 %, en 66,0 → 70,0 % (doc 08)
+    select_tables: int = 8
 
     # --- Réponse complète (partie 10) ---
     explain: bool = True                 # explication du résultat par le LLM (interface, API)
