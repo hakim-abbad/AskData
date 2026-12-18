@@ -190,7 +190,7 @@ Lecture :
 - L'alphabet arabe est **trois fois mieux compris** que l'arabizi : le modèle a vu de l'arabe (surtout standard) pendant son entraînement, presque pas de darija en lettres latines avec des chiffres.
 - Une seule question (aw121) est juste en darija arabe et fausse en français et en anglais.
 
-Piste d'amélioration étudiée ensuite : traduire d'abord la question en darija vers l'anglais (« langue pivot »), puis appliquer l'agent habituel.
+Piste d'amélioration étudiée ensuite : traduire d'abord la question en darija vers l'anglais (« langue pivot »), puis appliquer l'agent habituel. Elle est implémentée (partie 09, option `--translate`) mais **n'a pas été évaluée** (décision du 2026-12-18, avant le gel du code).
 
 Remarque : la durée enregistrée dans le résumé (889 s) ne couvre que la dernière session, le run ayant été interrompu puis repris avec `--resume`.
 

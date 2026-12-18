@@ -150,7 +150,7 @@ Lecture :
 
 - **k = 8** est le meilleur compromis en français et en anglais : 90 à 94 % des questions gardent toutes leurs tables, avec un schéma 4 fois plus court (23 %). Au-delà, le gain de rappel est faible (+1,3 point à k = 10) pour 2 tables de plus.
 - Le rappel n'est jamais de 100 % : pour environ 10 % des questions en français, une table nécessaire serait retirée, ce qui rend la bonne réponse impossible. La sélection n'est donc intéressante que si le prompt plus court compense par ailleurs (moins de confusion, réponse plus rapide) ; c'est ce que mesure le run suivant.
-- En **darija**, le rappel est bien plus faible (52 à 71 % à k = 8) : comme le modèle de langage, l'encodeur comprend mal la darija. La sélection n'est donc pas recommandée en darija sans traduction préalable (la traduction pivot de la partie 09 est appliquée **avant** la sélection et peut l'améliorer).
+- En **darija**, le rappel est bien plus faible (52 à 71 % à k = 8) : comme le modèle de langage, l'encodeur comprend mal la darija. La sélection n'est donc pas recommandée en darija sans traduction préalable (la traduction pivot de la partie 09 est appliquée **avant** la sélection et pourrait l'améliorer, mais cet effet n'a pas été mesuré).
 
 ### Score de l'agent avec la sélection (k = 8) — 2026-12-15
 

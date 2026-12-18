@@ -219,3 +219,22 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Résultats / chiffres : français 60,0 → 70,7 % (27 gagnées, 11 perdues, p ≈ 0,014), difficiles 23,7 → 55,3 % ; anglais 66,0 → 70,0 % (20 / 14, p ≈ 0,39) ; tokens 9 859 → 2 448 ; latence médiane 9,0 → 8,2 s ; MLflow a9269e90fe4740b290736f5e6113d4b9.
 - Captures à faire : ch5_selection_schema (MLflow, comparaison des deux runs).
 
+## [2026-12-18] Traduction pivot de la darija : documentée, non évaluée
+- Auteur : Hakim
+- Chapitre du rapport : Ch5 (Darija, Limites), Conclusion générale
+- Documentation : documentation/09_langue-clarification.md (section 4.3), 04, 08, README
+- Réalisé : documentation de la traduction pivot (option `--translate`, prompt `translate_v1`, codée le 15/12) ; statut « non évaluée » reporté dans les docs 04, 08, 09 et l'index.
+- Décisions et justification : évaluation abandonnée faute de temps avant le gel du code du 19/12 ; option laissée désactivée par défaut ; priorité au rapport et à la démonstration.
+- Problèmes rencontrés et solutions : aucun.
+- Résultats / chiffres : non mesuré (référence sans traduction : 10/50 en darija arabe, 4/50 en darija latine).
+- Captures à faire : aucune.
+
+## [2026-12-18] Rapport : formulation mathématique
+- Auteur : Hakim
+- Chapitre du rapport : Ch3 (nouvelle section « Formulation mathématique »), Ch5
+- Documentation : —
+- Réalisé : 10 équations numérotées dans le chapitre 3, à la demande de l'encadrante : (3.1) embedding, (3.2) similarité cosinus, (3.3)-(3.4) sélection du schéma, (3.5) softmax à température, (3.6) attention, (3.7) exactitude d'exécution, (3.8) rappel et taille relative, (3.9) test du signe, (3.10) LoRA ; EX écrite en équation (5.1) au chapitre 5.
+- Décisions et justification : formules rassemblées dans une section de conception, dans l'ordre du pipeline ; température 0 vérifiée dans `config.py` (`llm_temperature = 0.0`).
+- Problèmes rencontrés et solutions : aucun.
+- Résultats / chiffres : test du signe recalculé : français 27 / 11 → p = 0,0139 ; anglais 20 / 14 → p = 0,39.
+- Captures à faire : aucune.
