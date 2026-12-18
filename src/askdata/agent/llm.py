@@ -23,6 +23,11 @@ litellm.telemetry = False
 litellm.suppress_debug_info = True
 
 
+# Attentes successives (secondes) quand une API répond « trop de requêtes » (HTTP 429)
+RATE_LIMIT_WAITS_S = (10, 20, 40, 60, 60, 60)
+_sleep = time.sleep  # remplaçable dans les tests
+
+
 class LLMResponse(BaseModel):
     text: str
     model: str
@@ -55,11 +60,22 @@ def complete(messages: list[dict], settings: Settings | None = None,
     elif s.llm_api_key:
         kwargs["api_key"] = s.llm_api_key
 
-    t0 = time.perf_counter()
-    try:
-        resp = litellm.completion(model=model, messages=messages, **kwargs)
-    except Exception as exc:  # litellm uniformise les erreurs de tous les fournisseurs
-        raise LLMError(f"Appel LLM impossible ({model}) : {exc}") from exc
+    waits = list(RATE_LIMIT_WAITS_S)
+    while True:
+        t0 = time.perf_counter()  # latence de l'essai qui aboutit, sans les attentes
+        try:
+            resp = litellm.completion(model=model, messages=messages, **kwargs)
+            break
+        except litellm.RateLimitError as exc:
+            # Offres gratuites des API (ex. Gemini) : nombre de requêtes par minute limité.
+            # On attend puis on réessaie, au lieu de compter la question comme fausse.
+            if not waits:
+                raise LLMError(f"Limite de requêtes dépassée ({model}) : {exc}") from exc
+            wait = waits.pop(0)
+            print(f"  [limite de requêtes atteinte : nouvel essai dans {wait} s]", flush=True)
+            _sleep(wait)
+        except Exception as exc:  # litellm uniformise les erreurs de tous les fournisseurs
+            raise LLMError(f"Appel LLM impossible ({model}) : {exc}") from exc
     latency = time.perf_counter() - t0
     usage = getattr(resp, "usage", None)
     return LLMResponse(

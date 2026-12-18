@@ -70,7 +70,7 @@ Spider dev, Spider test et BIRD ne sont **jamais** utilisés : ce sont les jeux 
 | Optimisation | 1 époque, lr 2e-4 cosinus, lot effectif 8, AdamW 8 bits | réglages standard pour un premier LoRA |
 | Export | fusion + GGUF Q4_K_M | même format et même quantification que le modèle de base dans Ollama |
 
-Le paramètre `MAX_STEPS = 60` permet un essai de quelques minutes avant le run complet.
+Le paramètre `MAX_STEPS` fixe le nombre de pas (1 pas = 8 exemples). Mise à jour du 2026-12-18 : une époque complète (≈ 1 030 pas) est trop longue pour une session Colab gratuite avant le gel du code ; la valeur par défaut est donc `400` pas (≈ 3 200 exemples, environ 40 % d'une époque), `20` pour un essai rapide. Les points de sauvegarde sont écrits **sur Google Drive** (`askdata_finetune/checkpoints/`) tous les 50 pas, et l'entraînement **reprend automatiquement** au dernier point si Colab se déconnecte (`resume_from_checkpoint`). La perte de validation est suivie sur 100 exemples (`EVAL_SAMPLES`) tous les 100 pas, pour ne pas ralentir l'entraînement.
 
 ## 5. Concepts techniques expliqués
 
@@ -106,7 +106,7 @@ Sur Colab :
 
 1. Créer le dossier `askdata_finetune` dans Google Drive et y déposer `train.jsonl` et `val.jsonl`.
 2. Ouvrir `training/finetune_lora_colab.ipynb` dans Colab (Fichier > Importer le notebook), choisir un GPU T4.
-3. Lancer une première fois avec `MAX_STEPS = 60` (essai), puis avec `MAX_STEPS = None`.
+3. Lancer une première fois avec `MAX_STEPS = 20` (essai), puis avec `MAX_STEPS = 400`. En cas de déconnexion, relancer toutes les cellules : l'entraînement reprend au dernier point de sauvegarde sur Drive.
 4. Récupérer `askdata-qwen2.5-coder-7b-lora.Q4_K_M.gguf` dans Drive.
 
 De retour en local :
@@ -145,7 +145,7 @@ SELECT dept_name FROM course GROUP BY dept_name ORDER BY SUM(credits) DESC NULLS
 
 La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont considérées comme les plus petites, alors qu'en PostgreSQL elles passent en tête d'un tri décroissant. sqlglot conserve donc le comportement de la requête d'origine. Autre exemple vérifié : `strftime('%Y', year)` devient `TO_CHAR(CAST(year AS TIMESTAMP), 'YYYY')`.
 
-**RESULTATS_A_COMPLETER** : durée de l'entraînement sur Colab, courbe de perte (`log_history.json` sur Drive), scores BIRD et multilingues du modèle fine-tuné comparés au modèle de base (47,4 % sur BIRD avec l'agent v2 à 3 essais). Le notebook n'a pas encore été exécuté : le lancer d'abord en mode essai (`MAX_STEPS = 60`).
+**RESULTATS_A_COMPLETER** : durée de l'entraînement sur Colab, courbe de perte (`log_history.json` sur Drive), scores BIRD et multilingues du modèle fine-tuné comparés au modèle de base (47,4 % sur BIRD avec l'agent v2 à 3 essais). Le notebook n'a pas encore été exécuté : le lancer d'abord en mode essai (`MAX_STEPS = 20`).
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -158,7 +158,7 @@ La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont con
 ## 10. Limites connues et prochaines étapes
 
 - Les exemples d'entraînement sont en **anglais** : le fine-tuning n'apprend rien de spécifique au français ni à la darija. Une piste : ajouter des traductions françaises et darija d'une partie des questions Spider.
-- Colab gratuit peut couper une session longue : l'adaptateur est sauvegardé sur Drive dès la fin de l'entraînement, et des points de contrôle sont écrits tous les 200 pas.
+- Colab gratuit peut couper une session longue : l'adaptateur est sauvegardé sur Drive dès la fin de l'entraînement, et des points de contrôle sont écrits sur Drive tous les 50 pas, avec reprise automatique.
 - Comparer aussi le modèle fine-tuné **sans** l'auto-correction, pour séparer les deux effets.
 
 ## 11. Lien avec le rapport
