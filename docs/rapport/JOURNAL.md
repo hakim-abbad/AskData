@@ -258,3 +258,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : litellm refusait `temperature` pour ce modèle → `allowed_openai_params` ; blocage d'une console Windows → relance dans un nouveau terminal.
 - Résultats / chiffres : fr 88,0 % (Qwen 70,7 %), en 90,0 % (Qwen 70,0 %) ; 64 gagnées / 8 perdues (p ≈ 5,8e-12) ; difficiles fr 78,9 % (55,3 %), en 81,6 % (36,8 %) ; 300/300 SQL exécutés ; 0,7 s contre 8 s ; 11 des 33 erreurs de Gemini mélangent ventes et achats ; MLflow 75ca0dab0dc94f5db188f117cf5b2a9b.
 - Captures à faire : ch5_gemini_rate_limit, ch5_mlflow_qwen_gemini, ch5_compare_runs.
+
+## [2026-12-19] Fine-tuning : courbe de perte ; rapport complété
+- Auteur : Hakim
+- Chapitre du rapport : Ch4 (Fine-tuning QLoRA, Suivi des expériences), Ch5
+- Documentation : documentation/06_fine-tuning-lora-colab.md
+- Réalisé : `log_history.json` récupéré sur Drive et recopié dans `training/log_history_400.json` ; courbe de perte ajoutée au rapport (figure du chapitre 4) ; nombre de tests mis à jour (113 : 109 réussis, 4 ignorés sans base).
+- Décisions et justification : la baisse régulière de la perte de validation sur Spider, mise en regard de la baisse du score sur AdventureWorks, montre un problème de transfert et non d'entraînement.
+- Problèmes rencontrés et solutions : aucun.
+- Résultats / chiffres : 400 pas en 4 440 s (74 min) ; perte de validation 0,083 → 0,060 → 0,051 → 0,048 (pas 100 à 400) ; perte d'entraînement moyenne 0,079.
+- Captures à faire : ch5_colab_entrainement.

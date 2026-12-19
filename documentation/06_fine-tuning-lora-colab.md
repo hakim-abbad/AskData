@@ -151,7 +151,17 @@ La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont con
 
 Essai de 20 pas (GPU T4) : **4 min 31 s**, soit environ 14 s par pas ; perte d'entraînement 0,239 en moyenne, perte de validation **0,156** au pas 20 (100 exemples de validation) ; 40 370 176 paramètres entraînables sur 7 655 986 688 (**0,53 %**). Le run complet a été lancé avec `MAX_STEPS = 400` (≈ 3 200 exemples), puis le GGUF Q4_K_M a été exporté et chargé dans Ollama (`askdata-sql`).
 
-**RESULTATS_A_COMPLETER** : durée exacte du run de 400 pas et courbe de perte (fichier `log_history.json` dans `askdata_finetune/askdata-qwen2.5-coder-7b-lora/` sur Drive).
+Run complet (fichier `log_history.json` de Drive, recopié dans `training/log_history_400.json`) : **400 pas en 4 440 s (74 min)** sur le GPU T4, perte d'entraînement moyenne 0,079.
+
+| Pas | Perte d'entraînement (moyenne des 10 derniers pas) | Perte de validation (100 exemples) |
+|---|---|---|
+| 10 | 0,417 | |
+| 100 | 0,100 | 0,083 |
+| 200 | 0,067 | 0,060 |
+| 300 | 0,056 | 0,051 |
+| 400 | 0,051 | **0,048** |
+
+La perte de validation baisse régulièrement sans remonter : le modèle apprend bien la tâche **telle qu'elle est posée dans Spider**, sans sur-apprentissage visible. Le contraste avec l'évaluation ci-dessous (score en baisse sur AdventureWorks) montre que ce progrès ne se transfère pas à notre base.
 
 ### Évaluation sur le jeu multilingue (2026-12-19)
 
