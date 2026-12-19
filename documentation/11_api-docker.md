@@ -111,7 +111,15 @@ Attention : l'image contient PyTorch (dépendance de sentence-transformers) et p
 
 Construction de l'image sur le PC du projet (2026-12-19, `docker compose --profile app build`) : **réussie**. L'étape `uv sync` télécharge 189 paquets en 27 min 35 s (dont PyTorch et ses bibliothèques NVIDIA, tirés par `sentence-transformers`), pour environ 30 min au total la première fois ; une reconstruction après une modification du code ne refait que la dernière couche.
 
-**RESULTATS_A_COMPLETER** : démarrage du profil `app` (`docker compose --profile app up -d`), réponse de `/health` et latence de `/ask` avec Ollama sur le PC du projet.
+Démarrage du profil `app` (`docker compose --profile app up -d --build`, 2026-12-19) : services `postgres`, `api` et `ui` démarrés ; Ollama (sur la machine hôte) est joignable depuis les conteneurs par `host.docker.internal` sans réglage supplémentaire. Réponse réelle de `GET /health` :
+
+```json
+{"status":"ok","database":true,"llm":true,"model":"ollama_chat/qwen2.5-coder:7b","tables":68}
+```
+
+Le premier appel a pris plusieurs dizaines de secondes : l'API construit l'agent à la demande, et le conteneur télécharge alors le modèle d'embeddings `multilingual-e5-small` depuis Hugging Face (message « unauthenticated requests to the HF Hub » dans les journaux). Correction : un volume `askdata_hfcache` monté sur `/root/.cache/huggingface` pour `api` et `ui`, afin que le modèle ne soit téléchargé qu'une fois.
+
+**RESULTATS_A_COMPLETER** : latence de `POST /ask` depuis le conteneur.
 
 ## 9. Problèmes rencontrés et solutions
 

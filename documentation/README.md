@@ -51,7 +51,7 @@ flowchart LR
 | 08 Sélection du schéma | terminée : k = 8 → français 70,7 % (au lieu de 60,0 %), anglais 70,0 % (au lieu de 66,0 %), prompt 4 fois plus court ; activée par défaut | `rag/schema_selector.py`, `eval/eval_schema_selection.py`, option `--select-tables`, 6 tests. |
 | 09 Langue et clarification | terminée : détection 99,8 % ; précision demandée pour 50 % des questions vagues, 0 % de fausses alertes | `i18n/`, prompt `agent_v5`, statut `clarification`, `eval/eval_clarification.py`, 10 tests ; traduction pivot (`i18n/translate.py`, prompt `translate_v1`, 4 tests), non évaluée, désactivée par défaut. |
 | 10 Réponse complète | terminée (qualité des explications à mesurer) | `agent/answer.py`, prompt `answer_v1`, Streamlit (explication, chiffre clé, Plotly), CLI `--explain`, 9 tests. |
-| 11 API et Docker | code terminé (image Docker à construire sur le PC) | `api/main.py`, `Dockerfile`, profil `app`, 7 tests. |
+| 11 API et Docker | terminée : image construite, profil `app` démarré, `/health` ok (base + Ollama) | `api/main.py`, `Dockerfile`, profil `app`, 7 tests. |
 | 12 Tests de sécurité | terminée : 24/24, 9/9, base inchangée après 12 attaques contre l'agent | `eval/security_tests.py`, `tests/test_security.py`. | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
 | 13 Comparaison modèle distant | terminée : Gemini 3.5 Flash-Lite 88,0 % (fr) / 90,0 % (en) contre 70,7 % / 70,0 % en local ; modèle local conservé (gratuit, données privées) | `agent/llm.py` (nouvel essai sur 429), `eval/compare_runs.py`, 4 tests. |
 

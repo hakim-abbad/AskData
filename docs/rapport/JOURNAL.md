@@ -278,3 +278,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : `docker compose down` a supprimé les conteneurs (données conservées dans le volume `askdata_pgdata`) → `docker compose --profile app up -d --build`.
 - Résultats / chiffres : 5 scénarios testés avec AppTest sans exception ; image : 189 paquets téléchargés en 27 min 35 s.
 - Captures à faire : ch4_interface_accueil, ch4_trace_raisonnement, ch4_reponse_complete_barres, ch4_reponse_complete_kpi.
+
+## [2026-12-19] Application complète dans Docker
+- Auteur : Hakim
+- Chapitre du rapport : Ch4 (API et Docker)
+- Documentation : documentation/11_api-docker.md
+- Réalisé : profil `app` démarré (postgres, api, ui) ; `/health` vérifié ; volume `askdata_hfcache` ajouté pour garder le modèle d'embeddings entre deux démarrages.
+- Décisions et justification : Ollama reste sur la machine hôte (carte graphique), joint par `host.docker.internal`.
+- Problèmes rencontrés et solutions : premier `/health` lent (téléchargement du modèle d'embeddings dans le conteneur) → cache Hugging Face en volume.
+- Résultats / chiffres : `/health` = {"status":"ok","database":true,"llm":true,"tables":68}.
+- Captures à faire : ch4_api_docs (page /docs), ch4_docker_ps.

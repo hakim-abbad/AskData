@@ -36,6 +36,9 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      # Cache du modèle d'embeddings (multilingual-e5-small) : téléchargé une seule fois
+      - askdata_hfcache:/root/.cache/huggingface
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,6 +59,8 @@ services:
               "--server.address", "0.0.0.0", "--server.headless", "true"]
     ports:
       - "127.0.0.1:8502:8502"
+    volumes:
+      - askdata_hfcache:/root/.cache/huggingface
     depends_on:
       api:
         condition: service_started
@@ -63,3 +68,4 @@ services:
 
 volumes:
   askdata_pgdata:
+  askdata_hfcache:
