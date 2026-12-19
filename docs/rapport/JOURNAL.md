@@ -268,3 +268,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : aucun.
 - Résultats / chiffres : 400 pas en 4 440 s (74 min) ; perte de validation 0,083 → 0,060 → 0,051 → 0,048 (pas 100 à 400) ; perte d'entraînement moyenne 0,079.
 - Captures à faire : ch5_colab_entrainement.
+
+## [2026-12-19] Interface : refonte ; image Docker construite
+- Auteur : Hakim
+- Chapitre du rapport : Ch4 (Principales interfaces graphiques, API et Docker)
+- Documentation : documentation/10_reponse-complete.md (section 4.x), 11_api-docker.md
+- Réalisé : interface Streamlit refondue (`ui/style.py`, `ui/app.py`) : identité visuelle IBM Plex et vert EMSI, trace du raisonnement en 5 étapes, exemples cliquables français / anglais, historique de la session, nombres au format français ; darija retirée des exemples ; image Docker `askdata-app` construite sur le PC.
+- Décisions et justification : l'ancienne interface était le rendu Streamlit par défaut ; la trace du raisonnement montre au jury et à l'utilisateur pourquoi la réponse est fiable (tables choisies, corrections, contrôle lecture seule) ; darija non mise en avant faute de score suffisant.
+- Problèmes rencontrés et solutions : `docker compose down` a supprimé les conteneurs (données conservées dans le volume `askdata_pgdata`) → `docker compose --profile app up -d --build`.
+- Résultats / chiffres : 5 scénarios testés avec AppTest sans exception ; image : 189 paquets téléchargés en 27 min 35 s.
+- Captures à faire : ch4_interface_accueil, ch4_trace_raisonnement, ch4_reponse_complete_barres, ch4_reponse_complete_kpi.

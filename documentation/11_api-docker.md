@@ -109,7 +109,9 @@ Attention : l'image contient PyTorch (dépendance de sentence-transformers) et p
 - Essai d'intégration réel sur une copie d'AdventureWorks (vrai agent, vrai PostgreSQL, faux LLM) : `/health` → `{"status": "ok", "database": true, "llm": true, "tables": 68}` ; `/ask` → statut `ok`, 10 lignes dont 3 renvoyées (`max_rows=3`), graphique en barres, valeurs converties en JSON.
 - Routes publiées dans la documentation OpenAPI : `/ask`, `/health`.
 
-**RESULTATS_A_COMPLETER** : appel de `/ask` avec Ollama sur le PC du projet (latence) ; construction de l'image Docker et démarrage du profil `app` (non testés : pas de Docker dans l'environnement de développement de cette partie).
+Construction de l'image sur le PC du projet (2026-12-19, `docker compose --profile app build`) : **réussie**. L'étape `uv sync` télécharge 189 paquets en 27 min 35 s (dont PyTorch et ses bibliothèques NVIDIA, tirés par `sentence-transformers`), pour environ 30 min au total la première fois ; une reconstruction après une modification du code ne refait que la dernière couche.
+
+**RESULTATS_A_COMPLETER** : démarrage du profil `app` (`docker compose --profile app up -d`), réponse de `/health` et latence de `/ask` avec Ollama sur le PC du projet.
 
 ## 9. Problèmes rencontrés et solutions
 

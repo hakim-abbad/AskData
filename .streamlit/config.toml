@@ -6,3 +6,14 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Couleurs de base (le détail de l'identité visuelle est dans src/askdata/ui/style.py)
+[theme]
+base = "light"
+primaryColor = "#1F5C3A"
+backgroundColor = "#F3F5F4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#17212B"

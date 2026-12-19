@@ -17,6 +17,7 @@ Cette partie ajoute l'étape finale, **après** l'exécution : elle ne modifie n
 - `explain()` : explication de 1 à 3 phrases dans la langue détectée, par un second appel au LLM (prompt `answer_v1`), avec une **phrase de repli** déterministe si le LLM ne répond pas ou répond mal.
 - `build_answer()` : réunit les deux à partir d'un `AgentResult`.
 - Interface Streamlit : explication (encadré vert), chiffre clé (`st.metric`) ou graphique Plotly, puis le tableau.
+- **Refonte de l'interface (2026-12-19)** : identité visuelle propre (`src/askdata/ui/style.py`) au lieu du rendu Streamlit par défaut, **trace du raisonnement** (les étapes réellement suivies par l'agent pour la question), exemples cliquables classés par langue, historique de la session, nombres au format français, messages d'erreur qui disent quoi faire. La darija n'est plus mise en avant dans l'interface (scores trop faibles : 19,3 % et 6,7 %), mais elle reste détectée.
 - CLI : option `--explain`. Configuration : `EXPLAIN=1` (défaut) / `0`.
 - 9 tests (92 au total hors base).
 
@@ -25,7 +26,9 @@ Cette partie ajoute l'étape finale, **après** l'exécution : elle ne modifie n
 ```
 src/askdata/agent/answer.py            (nouveau) graphique + explication
 src/askdata/agent/prompts/answer_v1.md (nouveau) prompt de l'explication
-src/askdata/ui/app.py                  (modifié) explication, chiffre clé, graphique Plotly
+src/askdata/ui/app.py                  (modifié) explication, chiffre clé, graphique Plotly ; refondu le 2026-12-19
+src/askdata/ui/style.py                (nouveau, 2026-12-19) couleurs, typographie et feuille de style de l'interface
+.streamlit/config.toml                 (modifié) thème de base, barre d'outils minimale
 src/askdata/agent/__main__.py          (modifié) option --explain
 src/askdata/config.py, .env.example    (modifiés) EXPLAIN
 tests/test_answer.py                   (nouveau) 9 tests
@@ -71,6 +74,26 @@ Le prompt `answer_v1` reçoit la question, la requête (pour le contexte), le no
 
 La réponse du LLM est refusée (et remplacée par la phrase de repli) si elle est vide, contient un bloc de code ou dépasse 800 caractères. Phrases de repli : « La requête a renvoyé N ligne(s). », « The query returned N row(s). », et leurs versions en darija arabe et latine.
 
+### 4.x Interface (refonte du 2026-12-19)
+
+La page suit l'ordre de la lecture : la question (grande zone de saisie et exemples cliquables en français et en anglais), puis la **trace du raisonnement**, puis la réponse.
+
+La trace est construite à partir de l'`AgentResult` par `trace_html()` ; ce sont des étapes réelles, numérotées parce qu'elles se suivent :
+
+| Étape | Contenu | Couleur |
+|---|---|---|
+| 1. Langue détectée | `result.language` | vert |
+| 2. Tables retenues | `len(result.tables)` sur 68 (sélection du schéma) | vert |
+| 3. Requête générée | « du premier coup » ou « corrigée en N essais » (`result.attempts`) | vert ou ocre |
+| 4. Contrôle | « lecture seule », ou « bloquée » si le validateur refuse | vert ou rouge |
+| 5. Exécution | nombre de lignes et durée côté base, ou « refusée par la base » | vert ou rouge |
+
+Une demande de précision s'arrête après l'étape 1 (encadré ocre avec la question posée à l'utilisateur).
+
+Choix visuels (`style.py`) : typographie IBM Plex (Plex Sans pour l'interface, Plex Sans Arabic pour un texte en alphabet arabe, Plex Mono seulement pour le SQL) ; fond gris-vert froid, encre bleu nuit, **vert de l'EMSI** comme seule couleur d'action, ocre pour les corrections, rouge brique pour les refus ; chiffre clé en très grand ; barres horizontales triées ; nombres au format français (espace fine, virgule décimale). Les détails techniques (requête SQL, corrections successives, tables envoyées, réponse brute) sont repliés sous la réponse.
+
+L'état de la page (dernière réponse, historique des questions) est gardé dans `st.session_state` ; un clic sur un exemple ou sur une question de l'historique la pose directement (callback `ask()`).
+
 ## 5. Concepts techniques expliqués
 
 **Visualisation automatique.** Choisir un graphique à partir des seules données : on regarde le *type* de chaque colonne (catégorie, nombre, temps) et le nombre de lignes. Une catégorie + un nombre = barres ; du temps + un nombre = courbe ; un seul nombre = chiffre clé.
@@ -101,6 +124,7 @@ Sortie attendue de la CLI (après le tableau) : `Graphique proposé : bar (une c
 ## 8. Résultats obtenus
 
 - Tests : 92 réussis, 4 ignorés (base absente), ruff OK.
+- Refonte de l'interface vérifiée avec `streamlit.testing` (AppTest) et un agent simulé, sur cinq cas : chiffre clé, graphique en barres après correction, demande de précision, échec d'exécution, question en anglais ; clic sur un exemple et historique : aucune exception.
 - Choix du graphique appliqué aux **résultats réels des 150 requêtes de référence** du jeu multilingue (exécutées sur une copie d'AdventureWorks) : **77 chiffres clés, 28 barres, 5 courbes, 40 sans graphique**. Les 40 « sans graphique » sont des listes de noms ou des réponses d'une ligne non numériques (par exemple un nom de territoire ou une date), pour lesquelles le tableau suffit.
 
 **RESULTATS_A_COMPLETER** : qualité des explications sur un échantillon (par langue) et latence ajoutée, mesurées avec Ollama sur le PC du projet.
@@ -126,4 +150,4 @@ Sortie attendue de la CLI (après le tableau) : `Graphique proposé : bar (une c
 - **Ch4 Réalisation** : section « Composants de la version finale ».
 - **Ch5 Évaluation** : répartition des graphiques sur les 150 requêtes.
 
-Captures d'écran à faire : `ch4_reponse_complete_barres.png` (question « commandes par territoire »), `ch4_reponse_complete_kpi.png` (question « combien de commandes en 2024 »).
+Captures d'écran à faire (nouvelle interface) : `ch4_interface_accueil.png`, `ch4_trace_raisonnement.png` (question corrigée en 2 essais), `ch4_reponse_complete_barres.png` (question « commandes par territoire »), `ch4_reponse_complete_kpi.png` (question « combien de commandes en 2024 »).
