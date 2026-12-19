@@ -159,9 +159,9 @@ Même configuration que le modèle de base (agent v3, 3 essais, schéma enrichi,
 
 | Modèle | Langue | EX | Simples | Moyennes | Difficiles | SQL exécutable |
 |---|---|---|---|---|---|---|
-| qwen2.5-coder:7b (base) | fr | **70,7 %** | | | 55,3 % | 92 % |
+| qwen2.5-coder:7b (base) | fr | **70,7 %** | 87,2 % | 67,7 % | 55,3 % | 92,0 % |
 | askdata-sql (affiné) | fr | 45,3 % | 63,8 % | 43,1 % | 26,3 % | 79,3 % |
-| qwen2.5-coder:7b (base) | en | **70,0 %** | | | | |
+| qwen2.5-coder:7b (base) | en | **70,0 %** | 97,9 % | 69,2 % | 36,8 % | 90,0 % |
 | askdata-sql (affiné) | en | 47,3 % | 68,1 % | 43,1 % | 28,9 % | 76,7 % |
 
 Comparaison question par question avec le modèle de base : français 9 gagnées / **47 perdues** (test du signe p ≈ 2,6 × 10⁻⁷) ; anglais 7 gagnées / **41 perdues** (p ≈ 6,2 × 10⁻⁷). La dégradation est donc certaine, pas due au hasard.
