@@ -57,8 +57,13 @@ def complete(messages: list[dict], settings: Settings | None = None,
         # or le schéma complet d'une base peut dépasser 5 000 tokens.
         kwargs["num_ctx"] = s.llm_num_ctx
         kwargs["seed"] = 42
-    elif s.llm_api_key:
-        kwargs["api_key"] = s.llm_api_key
+    else:
+        if s.llm_api_key:
+            kwargs["api_key"] = s.llm_api_key
+        # La table de litellm ne connaît pas toujours les modèles récents (ex. Gemini 3.5) et
+        # refuse alors `temperature` : on l'envoie quand même, pour garder la température 0
+        # (évaluations reproductibles, comparables au modèle local).
+        kwargs["allowed_openai_params"] = ["temperature"]
 
     waits = list(RATE_LIMIT_WAITS_S)
     while True:

@@ -60,3 +60,16 @@ def test_autre_erreur_sans_nouvel_essai(monkeypatch):
     with pytest.raises(llm.LLMError, match="Appel LLM impossible"):
         llm.complete([{"role": "user", "content": "q"}], Settings(), "gemini/x")
     assert len(calls) == 1
+
+
+def test_temperature_envoyee_aux_api(monkeypatch):
+    seen = {}
+
+    def fake(**kw):
+        seen.update(kw)
+        return _Resp()
+
+    monkeypatch.setattr(litellm, "completion", fake)
+    llm.complete([{"role": "user", "content": "q"}], Settings(), "gemini/x")
+    assert seen["temperature"] == 0.0
+    assert seen["allowed_openai_params"] == ["temperature"]

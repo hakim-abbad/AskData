@@ -19,6 +19,7 @@ Un fichier par partie du projet, numéroté dans l'ordre de réalisation. Chaque
 | 10 | [10_reponse-complete.md](10_reponse-complete.md) | Réponse complète : graphique choisi par règles (chiffre clé, barres, courbe ; 77 / 28 / 5 / 40 sans graphique sur les 150 requêtes de référence) et explication de 1 à 3 phrases dans la langue de la question (prompt answer_v1, repli déterministe). |
 | 11 | [11_api-docker.md](11_api-docker.md) | API FastAPI (`GET /health`, `POST /ask` : SQL, lignes, graphique, explication en JSON), Dockerfile et services `api` / `ui` dans un profil Docker Compose `app`. |
 | 12 | [12_tests-securite.md](12_tests-securite.md) | Tests de sécurité à trois niveaux : validateur (24/24 requêtes dangereuses bloquées), rôle PostgreSQL avec validateur contourné (9/9 écritures refusées, requête longue coupée à 30 s), agent face à 12 questions malveillantes (base comparée avant / après). |
+| 13 | [13_comparaison-modele-distant.md](13_comparaison-modele-distant.md) | Comparaison avec un modèle distant gratuit (Gemini 3.5 Flash-Lite, même agent, même configuration) : **88,0 % en français et 90,0 % en anglais** contre 70,7 % et 70,0 % pour qwen2.5-coder 7B local (64 questions gagnées, 8 perdues sur 300), 0,7 s par question ; nouvel essai automatique sur limite de requêtes, script `eval/compare_runs.py`. |
 
 ## Vue d'ensemble du projet
 
@@ -52,6 +53,7 @@ flowchart LR
 | 10 Réponse complète | terminée (qualité des explications à mesurer) | `agent/answer.py`, prompt `answer_v1`, Streamlit (explication, chiffre clé, Plotly), CLI `--explain`, 9 tests. |
 | 11 API et Docker | code terminé (image Docker à construire sur le PC) | `api/main.py`, `Dockerfile`, profil `app`, 7 tests. |
 | 12 Tests de sécurité | terminée : 24/24, 9/9, base inchangée après 12 attaques contre l'agent | `eval/security_tests.py`, `tests/test_security.py`. | Chaque ajout sera mesuré contre la baseline (tableau d'ablations). |
+| 13 Comparaison modèle distant | terminée : Gemini 3.5 Flash-Lite 88,0 % (fr) / 90,0 % (en) contre 70,7 % / 70,0 % en local ; modèle local conservé (gratuit, données privées) | `agent/llm.py` (nouvel essai sur 429), `eval/compare_runs.py`, 4 tests. |
 
 Infrastructure actuelle : un conteneur `askdata-postgres` (PostgreSQL 16.16 + pgvector 0.8.7) contenant la base `adventureworks` (68 tables, 5 schémas métier), accessible à l'agent uniquement via le rôle `askdata_reader` (SELECT seul, double barrière vérifiée). Jeux d'évaluation, tous présents localement dans `data/raw/` (6,5 Go, non versionnés) : Spider 1.0 (7 000 questions train, 1 034 dev, jeu de test), BIRD dev (1 534 questions, 11 bases), BIRD mini-dev (500 questions en SQLite / MySQL / PostgreSQL ; 5 de ses bases diffèrent de BIRD dev, chaque jeu s'évalue sur ses propres bases). Jeu multilingue maison FR/EN/darija : `data/eval/askdata_multilingue_v1.json` (partie 04).
 

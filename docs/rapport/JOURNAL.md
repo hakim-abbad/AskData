@@ -248,3 +248,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : le modèle affiné reprend le style Spider (pas de schéma devant les tables, alias t1/t2, fonctions d'autres dialectes) → 66 erreurs d'exécution contre 27 ; piste : entraîner sur des exemples proches de la base cible.
 - Résultats / chiffres : essai 20 pas en 4 min 31 s, perte de validation 0,156 ; EX fr 45,3 % (base 70,7 %), en 47,3 % (base 70,0 %) ; fr 9 gagnées / 47 perdues (p ≈ 2,6e-7), en 7 / 41 (p ≈ 6,2e-7) ; SQL exécutable 79,3 % / 76,7 % ; MLflow 6a8c4b8c2da94207a1a15085b34b4c3e.
 - Captures à faire : ch5_colab_entrainement (cellule d'entraînement avec la perte), ch5_colab_export (GGUF dans Drive), ch5_mlflow_finetune (comparaison des runs base / affiné).
+
+## [2026-12-19] Comparaison avec un modèle distant (Gemini 3.5 Flash-Lite)
+- Auteur : Hakim
+- Chapitre du rapport : Ch5 (Fine-tuning et comparaison avec un modèle distant), Conclusion générale
+- Documentation : documentation/13_comparaison-modele-distant.md
+- Réalisé : clé gratuite Google AI Studio ; nouvel essai automatique sur limite de requêtes et envoi forcé de la température dans `llm.py` ; `eval/compare_runs.py` ; run fr + en (300 évaluations) avec la configuration retenue (k = 8).
+- Décisions et justification : Gemini 3.5 Flash-Lite, seul modèle récent avec 500 requêtes par jour en gratuit ; même agent et même configuration pour isoler l'effet du modèle ; modèle local conservé par défaut (gratuit, données privées).
+- Problèmes rencontrés et solutions : litellm refusait `temperature` pour ce modèle → `allowed_openai_params` ; blocage d'une console Windows → relance dans un nouveau terminal.
+- Résultats / chiffres : fr 88,0 % (Qwen 70,7 %), en 90,0 % (Qwen 70,0 %) ; 64 gagnées / 8 perdues (p ≈ 5,8e-12) ; difficiles fr 78,9 % (55,3 %), en 81,6 % (36,8 %) ; 300/300 SQL exécutés ; 0,7 s contre 8 s ; 11 des 33 erreurs de Gemini mélangent ventes et achats ; MLflow 75ca0dab0dc94f5db188f117cf5b2a9b.
+- Captures à faire : ch5_gemini_rate_limit, ch5_mlflow_qwen_gemini, ch5_compare_runs.
