@@ -238,3 +238,13 @@ L'explication technique complète de chaque partie est dans `documentation/`.
 - Problèmes rencontrés et solutions : aucun.
 - Résultats / chiffres : test du signe recalculé : français 27 / 11 → p = 0,0139 ; anglais 20 / 14 → p = 0,39.
 - Captures à faire : aucune.
+
+## [2026-12-19] Fine-tuning QLoRA : entraînement sur Colab et évaluation
+- Auteur : Hakim
+- Chapitre du rapport : Ch4 (Fine-tuning QLoRA), Ch5 (Fine-tuning et comparaison)
+- Documentation : documentation/06_fine-tuning-lora-colab.md
+- Réalisé : notebook sécurisé (400 pas, sauvegardes sur Drive tous les 50 pas, reprise automatique) ; essai de 20 pas puis run de 400 pas sur GPU T4 ; export GGUF Q4_K_M, modèle Ollama `askdata-sql` ; évaluation sur le jeu multilingue fr + en avec la configuration retenue (k = 8).
+- Décisions et justification : 400 pas au lieu d'une époque (≈ 1 030 pas) pour tenir avant le gel du code ; modèle affiné **non retenu** : dégradation nette et significative.
+- Problèmes rencontrés et solutions : le modèle affiné reprend le style Spider (pas de schéma devant les tables, alias t1/t2, fonctions d'autres dialectes) → 66 erreurs d'exécution contre 27 ; piste : entraîner sur des exemples proches de la base cible.
+- Résultats / chiffres : essai 20 pas en 4 min 31 s, perte de validation 0,156 ; EX fr 45,3 % (base 70,7 %), en 47,3 % (base 70,0 %) ; fr 9 gagnées / 47 perdues (p ≈ 2,6e-7), en 7 / 41 (p ≈ 6,2e-7) ; SQL exécutable 79,3 % / 76,7 % ; MLflow 6a8c4b8c2da94207a1a15085b34b4c3e.
+- Captures à faire : ch5_colab_entrainement (cellule d'entraînement avec la perte), ch5_colab_export (GGUF dans Drive), ch5_mlflow_finetune (comparaison des runs base / affiné).

@@ -1,6 +1,6 @@
-# 06 — Fine-tuning LoRA sur Google Colab (préparation)
+# 06 — Fine-tuning LoRA sur Google Colab
 
-> Auteurs : Hakim Abbad El Andaloussi, Achraf El Khadrissi · Date : 2026-12-10 · Chapitres du rapport : Ch5.5, Ch6
+> Auteurs : Hakim Abbad El Andaloussi, Achraf El Khadrissi · Date : 2026-12-10 (entraînement et évaluation : 2026-12-18/19) · Chapitres du rapport : Ch5.5, Ch6
 
 ---
 
@@ -15,6 +15,8 @@ Place dans le pipeline : le modèle fine-tuné remplace le modèle de base dans 
 - `training/prepare_dataset.py` : construit le jeu d'entraînement **en local, sans GPU**, à partir de Spider train uniquement, dans le format exact des conversations de l'agent.
 - `training/finetune_lora_colab.ipynb` : notebook Colab complet (QLoRA 4 bits avec Unsloth, perte sur la réponse seulement, test sur la validation, export GGUF Q4_K_M).
 - `training/Modelfile` : création du modèle `askdata-sql` dans Ollama à partir du GGUF.
+- **Entraînement exécuté sur Colab** (GPU T4 gratuit) et modèle `askdata-sql` créé dans Ollama ; **évalué** sur le jeu multilingue français + anglais (2026-12-19).
+- **Résultat négatif** : le modèle affiné fait nettement moins bien que le modèle de base (46,3 % contre 70,3 %) ; le modèle de base est conservé. Cause identifiée : le modèle a appris le style des bases Spider (petites bases sans schéma, alias `t1`/`t2`), qui ne convient pas à AdventureWorks.
 - `training/data/` et `training/outputs/` ajoutés au `.gitignore` (données régénérables, fichier GGUF de ~4,7 Go).
 
 ## 3. Fichiers créés ou modifiés
@@ -145,7 +147,33 @@ SELECT dept_name FROM course GROUP BY dept_name ORDER BY SUM(credits) DESC NULLS
 
 La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont considérées comme les plus petites, alors qu'en PostgreSQL elles passent en tête d'un tri décroissant. sqlglot conserve donc le comportement de la requête d'origine. Autre exemple vérifié : `strftime('%Y', year)` devient `TO_CHAR(CAST(year AS TIMESTAMP), 'YYYY')`.
 
-**RESULTATS_A_COMPLETER** : durée de l'entraînement sur Colab, courbe de perte (`log_history.json` sur Drive), scores BIRD et multilingues du modèle fine-tuné comparés au modèle de base (47,4 % sur BIRD avec l'agent v2 à 3 essais). Le notebook n'a pas encore été exécuté : le lancer d'abord en mode essai (`MAX_STEPS = 20`).
+### Entraînement sur Colab (2026-12-18)
+
+Essai de 20 pas (GPU T4) : **4 min 31 s**, soit environ 14 s par pas ; perte d'entraînement 0,239 en moyenne, perte de validation **0,156** au pas 20 (100 exemples de validation) ; 40 370 176 paramètres entraînables sur 7 655 986 688 (**0,53 %**). Le run complet a été lancé avec `MAX_STEPS = 400` (≈ 3 200 exemples), puis le GGUF Q4_K_M a été exporté et chargé dans Ollama (`askdata-sql`).
+
+**RESULTATS_A_COMPLETER** : durée exacte du run de 400 pas et courbe de perte (fichier `log_history.json` dans `askdata_finetune/askdata-qwen2.5-coder-7b-lora/` sur Drive).
+
+### Évaluation sur le jeu multilingue (2026-12-19)
+
+Même configuration que le modèle de base (agent v3, 3 essais, schéma enrichi, sélection du schéma k = 8), seul le modèle change (`--model ollama_chat/askdata-sql`) ; MLflow `6a8c4b8c2da94207a1a15085b34b4c3e`, résumé `eval/results/askdata_askdata-sql_agent_v3-a3-enr-sel8_fr-en_n150_20261219-102549.summary.json`, durée 51,7 min.
+
+| Modèle | Langue | EX | Simples | Moyennes | Difficiles | SQL exécutable |
+|---|---|---|---|---|---|---|
+| qwen2.5-coder:7b (base) | fr | **70,7 %** | | | 55,3 % | 92 % |
+| askdata-sql (affiné) | fr | 45,3 % | 63,8 % | 43,1 % | 26,3 % | 79,3 % |
+| qwen2.5-coder:7b (base) | en | **70,0 %** | | | | |
+| askdata-sql (affiné) | en | 47,3 % | 68,1 % | 43,1 % | 28,9 % | 76,7 % |
+
+Comparaison question par question avec le modèle de base : français 9 gagnées / **47 perdues** (test du signe p ≈ 2,6 × 10⁻⁷) ; anglais 7 gagnées / **41 perdues** (p ≈ 6,2 × 10⁻⁷). La dégradation est donc certaine, pas due au hasard.
+
+Analyse des 300 réponses du modèle affiné :
+
+- **66 erreurs d'exécution** contre 27 pour le modèle de base, dont 32 « relation does not exist » : **29 requêtes sur 300 n'écrivent plus le schéma** devant la table (`FROM salesorderheader` au lieu de `FROM sales.salesorderheader`). Les bases Spider n'ont qu'un schéma : le modèle a appris à ne jamais en écrire.
+- **Style Spider** : 124 requêtes sur 300 utilisent les alias `t1`, `t2` (présents dans 44 % des exemples d'entraînement) et des jointures plus simples, parfois sur la mauvaise table. Exemple réel : « Combien de commandes y a-t-il par territoire de vente ? » → jointure sur `sales.customer` au lieu de `sales.salesorderheader` (compte les clients, pas les commandes).
+- **Fonctions d'autres dialectes** : `DATEPART(year, orderdate)` (SQL Server) au lieu de `EXTRACT(YEAR FROM orderdate)`, comparaison d'un type `Flag` avec un entier sans conversion.
+- **Décalage de prompt** : l'entraînement utilise le prompt `agent_v2` et le schéma simple ; l'agent actuel utilise `agent_v3`, le schéma enrichi et la sélection du schéma.
+
+**Conclusion** : un fine-tuning sur un jeu générique (Spider) **spécialise le modèle vers ce jeu** et lui fait perdre des comportements utiles sur la base cible (schémas multiples, fonctions PostgreSQL). Le modèle de base est conservé dans AskData. Le score sur BIRD n'a pas été mesuré (gel du code).
 
 ## 9. Problèmes rencontrés et solutions
 
@@ -157,6 +185,8 @@ La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont con
 
 ## 10. Limites connues et prochaines étapes
 
+- **Le modèle affiné n'est pas retenu** (46,3 % contre 70,3 % sur le jeu multilingue). Pour qu'un fine-tuning aide, il faudrait des exemples **proches de la base cible** : bases PostgreSQL à plusieurs schémas, noms qualifiés, mêmes prompt et format de schéma que l'agent (v3 enrichi, sélection), par exemple des questions générées sur AdventureWorks et vérifiées par exécution, ou BIRD train converti en PostgreSQL. Entraîner sur l'époque complète et comparer aussi sur BIRD.
+
 - Les exemples d'entraînement sont en **anglais** : le fine-tuning n'apprend rien de spécifique au français ni à la darija. Une piste : ajouter des traductions françaises et darija d'une partie des questions Spider.
 - Colab gratuit peut couper une session longue : l'adaptateur est sauvegardé sur Drive dès la fin de l'entraînement, et des points de contrôle sont écrits sur Drive tous les 50 pas, avec reprise automatique.
 - Comparer aussi le modèle fine-tuné **sans** l'auto-correction, pour séparer les deux effets.
@@ -165,5 +195,7 @@ La conversion sqlglot ajoute `NULLS LAST` : en SQLite, les valeurs NULL sont con
 
 - **Ch5.5 Fine-tuning** : schéma 4, tableau 4.2 des réglages, choix de la section 6.
 - **Ch6 Évaluation** : ligne « modèle fine-tuné » du tableau d'ablations, courbe de perte.
+
+- **Rapport Ch5 (Fine-tuning et comparaison)** : tableau base / affiné, test du signe, analyse des erreurs (résultat négatif expliqué).
 
 Captures d'écran à faire : `ch5_colab_entrainement.png` (cellule d'entraînement avec la perte), `ch5_colab_export.png` (fichier GGUF dans Drive), `ch6_bird_finetune.png`.
